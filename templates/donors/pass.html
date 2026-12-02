@@ -1,0 +1,75 @@
+{% extends "base.html" %}{% load bb %}
+{% block title %}Donor pass{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" defer></script>
+{% endblock %}
+{% block content %}
+<div class="mx-auto grid max-w-5xl gap-6 lg:grid-cols-[400px,minmax(0,1fr)]">
+  <div class="min-w-0">
+    <a href="{% url 'donors:inbox' %}" class="inline-flex min-h-[44px] items-center gap-1 text-sm font-medium text-sub hover:text-ink">{% icon "arrow-left" 16 %} Inbox</a>
+    <div class="card mt-2 overflow-hidden">
+      <div class="bg-crimson px-6 py-5 text-white">
+        <p class="text-sm font-medium text-white/80">Donor pass</p>
+        <p class="mt-1 text-2xl font-bold">{{ m.donor.public_label }}</p>
+        <p class="mt-1 text-sm text-white/90">{{ m.request.blood_group_needed|blood }} {{ m.request.get_component_display|lower }} · {{ m.request.hospital.name }}</p>
+      </div>
+      <div class="flex flex-col items-center p-6">
+        <img src="{{ qr }}" alt="QR code for your donor pass. Show this to staff at the blood bank." width="200" height="200" class="rounded-lg border border-line">
+        <p class="mt-3 text-xs text-mute">Manual code</p>
+        <p class="break-all text-center font-mono text-lg font-bold tracking-wider">{{ m.qr_token }}</p>
+      </div>
+      <div id="pass-status" hx-get="{% url 'donors:pass_live' m.pk %}" hx-trigger="every 5s" hx-swap="innerHTML">
+        {% include "donors/partials/pass_status.html" %}
+      </div>
+    </div>
+  </div>
+  <div class="min-w-0 space-y-4 lg:pt-[52px]">
+    <section class="card overflow-hidden" aria-labelledby="route-title">
+      <div class="flex items-center justify-between border-b border-line px-5 py-3">
+        <h2 id="route-title" class="font-semibold">Route to {{ m.request.hospital.name }}</h2>
+        <span class="text-xs text-mute">Approximate</span>
+      </div>
+      <div id="pass-map" class="h-[340px] w-full" data-url="{% url 'donors:pass_map' m.pk %}" role="application" aria-label="Map showing your approximate position and the hospital"></div>
+    </section>
+    <section class="card card-pad">
+      <dl class="grid grid-cols-2 gap-4 text-sm">
+        <div><dt class="text-mute">Go to</dt><dd class="font-semibold">{{ m.request.hospital.name }}</dd><dd class="text-sub">{{ m.request.hospital.area_name }}</dd></div>
+        <div><dt class="text-mute">Estimated travel</dt><dd class="font-semibold">{{ m.eta_minutes|floatformat:0 }} min · {{ m.distance_km|floatformat:1 }} km</dd></div>
+        <div class="col-span-2"><dt class="text-mute">Hospital contact (masked relay)</dt><dd class="font-semibold">{% if relay %}{{ relay.masked_number }}{% else %}Available after acceptance{% endif %}</dd><dd class="text-xs text-mute">Neither side sees the other's real number.</dd></div>
+      </dl>
+      <a class="btn-secondary mt-5 w-full" href="{{ directions }}" target="_blank" rel="noopener">{% icon "navigation" 18 %} Turn-by-turn directions (OpenStreetMap)</a>
+      <p class="mt-4 flex items-start gap-2 text-xs text-mute"><span class="mt-0.5 shrink-0">{% icon "shield" 14 %}</span> Verified by {{ m.request.hospital.name }}. Bring a photo ID and eat something light beforehand. Staff will check your haemoglobin and vitals; they make the final decision.</p>
+    </section>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const el = document.getElementById("pass-map");
+  if (!el || !window.L) return;
+  const map = L.map(el, { scrollWheelZoom: false });
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 18, attribution: "&copy; OpenStreetMap contributors" }).addTo(map);
+  el.classList.add("map-calm");
+  let me, line, fitted = false;
+  const hIcon = L.divIcon({ className: "", iconSize: [34, 34], iconAnchor: [17, 17],
+    html: '<div class="bb-hospital-marker"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div>' });
+  const meIcon = L.divIcon({ className: "", iconSize: [16, 16], iconAnchor: [8, 8], html: '<div class="bb-donor-marker"></div>' });
+  async function refresh() {
+    try {
+      const d = await (await fetch(el.dataset.url, { credentials: "same-origin" })).json();
+      const h = [d.hospital.lat, d.hospital.lng], p = [d.me.lat, d.me.lng];
+      if (!me) {
+        L.marker(h, { icon: hIcon }).bindTooltip(d.hospital.name).addTo(map);
+        L.circleMarker([d.me.home_lat, d.me.home_lng], { radius: 5, color: "#98A2B3", weight: 2, fillColor: "#fff", fillOpacity: 1 }).bindTooltip("Start (approximate)").addTo(map);
+        line = L.polyline([p, h], { color: "#026AA2", weight: 3, dashArray: "6 6" }).addTo(map);
+        me = L.marker(p, { icon: meIcon }).bindTooltip("You").addTo(map);
+      } else { me.setLatLng(p); line.setLatLngs([p, h]); }
+      if (!fitted) { map.fitBounds(L.latLngBounds([p, h]).pad(0.35)); fitted = true; }
+    } catch (e) { /* try again next tick */ }
+  }
+  refresh(); setInterval(refresh, 5000); setTimeout(() => map.invalidateSize(), 300);
+});
+</script>
+{% endblock %}

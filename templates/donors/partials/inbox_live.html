@@ -1,0 +1,51 @@
+{% load bb %}
+{% for m in accepted %}
+<a href="{% url 'donors:pass' m.pk %}" class="card mb-4 flex items-center gap-4 p-5 hover:border-[#D0D5DD]">
+  <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#F0F9FF] text-[#026AA2]">{% icon "navigation" 20 %}</span>
+  <div class="min-w-0 flex-1">
+    <p class="font-semibold">You're going to {{ m.request.hospital.name }}</p>
+    <p class="text-sm text-sub">ETA about {{ m.eta_minutes|floatformat:0 }} min · open your QR pass and directions</p>
+  </div>
+  {% chip m.status %}
+</a>
+{% endfor %}
+
+<section aria-labelledby="req-title">
+  <h2 id="req-title" class="text-lg font-bold">Emergency requests</h2>
+  {% for m in pending %}
+    {% url 'donors:respond' m.pk as action %}
+    {% include "donors/partials/emergency_card.html" with req=m.request eta=m.eta_minutes dist=m.distance_km paged=True action=action %}
+  {% endfor %}
+  {% for n in nearby %}
+    {% url 'donors:volunteer' n.req.pk as action %}
+    {% include "donors/partials/emergency_card.html" with req=n.req eta=n.eta dist=n.distance_km paged=False action=action %}
+  {% endfor %}
+  {% if not pending and not nearby %}
+  <div class="card mt-3 flex flex-col items-center p-8 text-center">
+    <span class="text-mute">{% icon "inbox" 28 %}</span>
+    <p class="mt-3 font-semibold">No open requests right now</p>
+    <p class="mt-1 max-w-sm text-sm text-sub">When a verified hospital needs {{ donor.blood_type|blood }} near you, it will appear here straight away. We'll also reach you {{ donor.get_preferred_channel_display|lower }} in {{ donor.get_preferred_language_display }}.</p>
+  </div>
+  {% endif %}
+  <span id="em-count" data-count="{{ em_count }}" hidden></span>
+</section>
+
+<section class="mt-8" aria-labelledby="notif-title">
+  <h2 id="notif-title" class="text-lg font-bold">Messages</h2>
+  <ul class="card mt-3 divide-y divide-[#F2F4F7]">
+    {% for n in notifications %}
+    <li class="flex gap-3 p-4" x-data="{ open: false }">
+      <span class="mt-0.5 text-mute">{% if n.channel == "VOICE" %}{% icon "phone" 18 %}{% elif n.channel == "SMS" %}{% icon "bell" 18 %}{% else %}{% icon "inbox" 18 %}{% endif %}</span>
+      <div class="min-w-0 flex-1">
+        <p class="text-sm font-semibold">{{ n.title }}</p>
+        <p class="mt-0.5 text-sm text-sub" lang="{{ n.language }}">{{ n.body }}</p>
+        {% if n.script %}
+          <button type="button" class="mt-1 min-h-[32px] text-xs font-semibold text-crimson" @click="open = !open" :aria-expanded="open">Voice call script</button>
+          <p class="mt-1 rounded-lg bg-[#F9FAFB] p-3 text-sm text-sub" x-show="open" x-cloak lang="{{ n.language }}">{{ n.script }}</p>
+        {% endif %}
+        <p class="mt-1 text-xs text-mute">{{ n.get_channel_display }} · {{ n.created_at|date:"d M, H:i" }}</p>
+      </div>
+    </li>
+    {% empty %}<li class="p-6 text-center text-sm text-mute">No messages yet.</li>{% endfor %}
+  </ul>
+</section>

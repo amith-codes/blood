@@ -1,0 +1,22 @@
+{% load bb %}
+<section class="card card-pad" aria-labelledby="sim-title">
+  <div class="flex items-center gap-2"><span class="text-crimson">{% icon "play" 18 %}</span><h2 id="sim-title" class="font-semibold">Emergency simulation</h2></div>
+  <p class="mt-1 text-sm text-sub">Raises an O− red cells, 4 units, critical request and plays out donor replies, travel and screening on an accelerated clock.</p>
+  <form method="post" action="{% url 'hospitals:simulate' %}" class="mt-4 space-y-3">{% csrf_token %}
+    <div>
+      <label class="field-label" for="sim-hospital">Hospital</label>
+      <select class="select" id="sim-hospital" name="hospital">
+        {% for h in hospitals %}<option value="{{ h.pk }}" {% if h.pk == default_hospital %}selected{% endif %}>{{ h.name }} · {{ h.area_name }}</option>{% endfor %}
+      </select>
+    </div>
+    <fieldset>
+      <legend class="field-label">Speed</legend>
+      <div class="grid grid-cols-3 gap-2">
+        <label class="choice justify-center"><input type="radio" name="speed" value="1"> 1×</label>
+        <label class="choice justify-center"><input type="radio" name="speed" value="5"> 5×</label>
+        <label class="choice justify-center"><input type="radio" name="speed" value="20" checked> 20×</label>
+      </div>
+    </fieldset>
+    <button class="btn-primary w-full" type="submit">{% icon "play" 18 %} Run emergency simulation</button>
+  </form>
+</section>

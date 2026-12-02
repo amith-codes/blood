@@ -1,0 +1,11 @@
+{# Out-of-band fragments swapped by the 2-second HTMX poll. #}
+<span id="status-pill" hx-swap-oob="true">{% include "hospitals/partials/status_pill.html" %}</span>
+<span id="radius-val" hx-swap-oob="true">{{ snap.req.search_radius_km|floatformat:0 }}</span>
+<section id="stats" hx-swap-oob="true" class="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Request summary">{% include "hospitals/partials/stats.html" %}</section>
+<div id="results" hx-swap-oob="true" class="mt-6">{% include "hospitals/partials/results.html" %}</div>
+<ol id="events" hx-swap-oob="true" class="flex-1 overflow-y-auto px-5 py-3" aria-live="polite">{% include "hospitals/partials/events.html" %}</ol>
+<div id="queue" hx-swap-oob="true" class="overflow-x-auto">{% include "hospitals/partials/queue.html" %}</div>
+<div id="waves" hx-swap-oob="true" class="p-5">{% include "hospitals/partials/waves.html" %}</div>
+{% if snap.run %}<div id="speed-ctl" hx-swap-oob="true">{% include "hospitals/partials/speed.html" %}</div>{% endif %}
+<div id="accept-banner" hx-swap-oob="true" class="mt-6" aria-live="polite">{% include "hospitals/partials/accept_banner.html" %}</div>
+<div id="tracking" hx-swap-oob="true" class="mt-6">{% include "hospitals/partials/tracking.html" %}</div>

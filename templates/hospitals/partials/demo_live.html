@@ -1,0 +1,9 @@
+{% load bb %}
+<span id="d-status" hx-swap-oob="true" class="rounded-full border border-[#2A303C] px-3 py-1.5 text-sm font-semibold text-white">{{ snap.status_label }}</span>
+<p id="d-countdown" hx-swap-oob="true" class="num mt-2 text-6xl font-bold {% if snap.remaining_s < 900 %}text-[#F04438]{% else %}text-white{% endif %}">{{ snap.remaining_s|mmss }}</p>
+<span id="d-elapsed" hx-swap-oob="true" class="num text-white">{{ snap.elapsed_min|floatformat:0 }}</span>
+<span id="d-confirmed" hx-swap-oob="true" class="text-[96px] text-[#F04438]">{{ snap.confirmed }}</span>
+<div id="d-bar" hx-swap-oob="true" class="mt-4 h-2 overflow-hidden rounded-full bg-[#1F2430]"><span class="block h-full rounded-full bg-[#F04438]" style="width: {{ snap.progress_pct }}%"></span></div>
+<section id="d-stats" hx-swap-oob="true" class="grid grid-cols-2 gap-5">{% include "hospitals/partials/demo_stats.html" %}</section>
+<ol id="d-events" hx-swap-oob="true" class="flex-1 overflow-y-auto px-5 py-3" aria-live="polite">{% include "hospitals/partials/demo_events.html" %}</ol>
+<div id="d-results" hx-swap-oob="true" class="mt-5">{% include "hospitals/partials/demo_results.html" %}</div>

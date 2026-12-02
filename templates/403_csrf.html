@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% load bb %}
+{% block title %}Page expired{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-md">
+  <div class="card card-pad text-center">
+    <span class="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-[#FFFAEB] text-[#B54708]">{% icon "clock" 22 %}</span>
+    <h1 class="mt-4 text-2xl font-bold">This page has expired</h1>
+    <p class="mt-2 text-sm text-sub">You probably signed in or out in another tab, which refreshes the security token. Nothing was submitted. Reload the page and try again.</p>
+    <a class="btn-primary mt-6 w-full" href="{{ back }}">Reload and try again</a>
+    <p class="mt-4 text-xs text-mute">Tip: one browser can be signed in to one account at a time. Use a private window to be a donor and hospital staff side by side.</p>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% load bb %}
+{% if snap.run and snap.run.state == "DONE" and snap.run.results %}{% with r=snap.run.results %}
+<section class="dcard p-6" aria-label="Simulation results">
+  <p class="text-xs font-semibold uppercase tracking-[.12em] dmute">Result · BloodBridge vs naive broadcast</p>
+  <div class="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+    <div><p class="text-sm dmute">Donors contacted</p><p class="num mt-1 text-4xl font-bold text-white">{{ r.bb.contacted }} <span class="text-xl text-[#475467]">vs {{ r.naive.contacted }}</span></p></div>
+    <div><p class="text-sm dmute">Time to units collected</p><p class="num mt-1 text-4xl font-bold text-white">{{ r.bb.time_to_fill_min|floatformat:0 }}m <span class="text-xl text-[#475467]">vs {{ r.naive.time_to_fill_min|floatformat:0 }}m</span></p></div>
+    <div><p class="text-sm dmute">Wasted trips</p><p class="num mt-1 text-4xl font-bold text-white">{{ r.bb.wasted_trips }} <span class="text-xl text-[#475467]">vs {{ r.naive.wasted_trips }}</span></p></div>
+    <div><p class="text-sm dmute">Wasted trips avoided</p><p class="num mt-1 text-4xl font-bold text-[#32D583]">{{ r.wasted_trips_avoided }}</p></div>
+  </div>
+</section>
+{% endwith %}{% endif %}

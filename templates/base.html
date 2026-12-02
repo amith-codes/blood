@@ -1,0 +1,121 @@
+{% load static bb %}<!doctype html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}BloodBridge{% endblock %} · BloodBridge</title>
+  <meta name="description" content="BloodBridge matches emergency blood requests with the right available, eligible donors.">
+  <link rel="icon" href="{% static 'img/logo.svg' %}" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            display: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+          },
+          colors: {
+            canvas: '#F6F7F9', line: '#E4E7EC', ink: '#101828', sub: '#475467', mute: '#667085',
+            crimson: { DEFAULT: '#B42318', dark: '#912018', soft: '#FEF3F2' },
+            oxblood: '#8A1027',
+          },
+          borderRadius: { card: '14px' },
+        },
+      },
+    };
+  </script>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <script src="https://unpkg.com/htmx.org@1.9.12" defer></script>
+  <script src="https://unpkg.com/alpinejs@3.14.1/dist/cdn.min.js" defer></script>
+  {% block head %}{% endblock %}
+</head>
+<body class="min-h-full bg-canvas font-sans text-ink antialiased {% block body_class %}{% endblock %}" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+  <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:shadow">Skip to content</a>
+  {% block header %}
+  <header class="sticky top-0 z-40 border-b border-line bg-white" x-data="{ open: false }">
+    <div class="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
+      <a href="{% url 'landing' %}" class="flex items-center gap-2.5" aria-label="BloodBridge home">
+        {% include "partials/logo.html" with size=32 %}
+        <span class="text-[17px] font-bold tracking-tight">BloodBridge</span>
+      </a>
+      <nav class="hidden items-center gap-1 md:flex" aria-label="Main">
+        {% if user.is_authenticated %}
+          {% if user.is_staff_member %}
+            <a class="nav-link {% if nav == 'console' %}is-active{% endif %}" href="{% url 'hospitals:console' %}">Console</a>
+            <a class="nav-link {% if nav == 'new' %}is-active{% endif %}" href="{% url 'requests:new' %}">New request</a>
+            <a class="nav-link {% if nav == 'scan' %}is-active{% endif %}" href="{% url 'hospitals:scan' %}">Scan pass</a>
+            <a class="nav-link {% if nav == 'analytics' %}is-active{% endif %}" href="{% url 'analytics:analytics' %}">Analytics</a>
+            <a class="nav-link {% if nav == 'forecast' %}is-active{% endif %}" href="{% url 'analytics:forecast' %}">Forecast</a>
+          {% else %}
+            <a class="nav-link {% if nav == 'inbox' %}is-active{% endif %}" href="{% url 'donors:inbox' %}">Inbox</a>
+            <a class="nav-link {% if nav == 'profile' %}is-active{% endif %}" href="{% url 'donors:profile' %}">Profile</a>
+          {% endif %}
+          <a class="nav-link" href="{% url 'privacy' %}">Privacy</a>
+          <form method="post" action="{% url 'accounts:logout' %}" class="ml-2">{% csrf_token %}
+            <button class="btn-ghost" type="submit">{% icon "log-out" 18 %}<span>Sign out</span></button>
+          </form>
+        {% else %}
+          <a class="nav-link" href="{% url 'privacy' %}">Privacy</a>
+          <a class="nav-link" href="{% url 'accounts:login_donor' %}">Donor sign in</a>
+          <a class="nav-link" href="{% url 'accounts:login_staff' %}">Hospital sign in</a>
+          <a class="btn-primary ml-2" href="{% url 'donors:register' %}">Register as a donor</a>
+        {% endif %}
+      </nav>
+      <button class="icon-btn md:hidden" @click="open = !open" :aria-expanded="open" aria-controls="mobile-nav" aria-label="Open menu">{% icon "menu" 22 %}</button>
+    </div>
+    <nav id="mobile-nav" class="border-t border-line bg-white px-4 py-2 md:hidden" x-show="open" x-cloak aria-label="Mobile">
+      {% if user.is_authenticated %}
+        {% if user.is_staff_member %}
+          <a class="mobile-link" href="{% url 'hospitals:console' %}">Console</a>
+          <a class="mobile-link" href="{% url 'requests:new' %}">New request</a>
+          <a class="mobile-link" href="{% url 'hospitals:scan' %}">Scan pass</a>
+          <a class="mobile-link" href="{% url 'analytics:analytics' %}">Analytics</a>
+          <a class="mobile-link" href="{% url 'analytics:forecast' %}">Forecast</a>
+        {% else %}
+          <a class="mobile-link" href="{% url 'donors:inbox' %}">Inbox</a>
+          <a class="mobile-link" href="{% url 'donors:profile' %}">Profile</a>
+        {% endif %}
+        <a class="mobile-link" href="{% url 'privacy' %}">Privacy</a>
+        <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="mobile-link w-full text-left" type="submit">Sign out</button></form>
+      {% else %}
+        <a class="mobile-link" href="{% url 'privacy' %}">Privacy</a>
+        <a class="mobile-link" href="{% url 'accounts:login_donor' %}">Donor sign in</a>
+        <a class="mobile-link" href="{% url 'accounts:login_staff' %}">Hospital sign in</a>
+        <a class="mobile-link" href="{% url 'donors:register' %}">Register as a donor</a>
+      {% endif %}
+    </nav>
+  </header>
+  {% endblock %}
+
+  {% if messages %}
+  <div class="mx-auto max-w-7xl px-4 pt-4 sm:px-6" role="status">
+    {% for m in messages %}
+      <div class="mb-2 flex items-start gap-2 rounded-card border border-line bg-white px-4 py-3 text-sm" x-data="{ show: true }" x-show="show">
+        <span class="{% if m.tags == 'error' %}text-crimson{% else %}text-[#027A48]{% endif %} mt-0.5">{% if m.tags == 'error' %}{% icon "alert" 18 %}{% else %}{% icon "check-circle" 18 %}{% endif %}</span>
+        <p class="flex-1">{{ m }}</p>
+        <button class="text-mute hover:text-ink" @click="show = false" aria-label="Dismiss message">{% icon "x" 16 %}</button>
+      </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <main id="main" class="{% block main_class %}mx-auto max-w-7xl px-4 py-8 sm:px-6{% endblock %}">
+    {% block content %}{% endblock %}
+  </main>
+
+  {% block footer %}
+  <footer class="border-t border-line bg-white">
+    <div class="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-6 text-sm text-mute sm:flex-row sm:items-center sm:justify-between sm:px-6">
+      <p>BloodBridge pre-screens donors only. Final donation suitability is always decided by authorised medical staff.</p>
+      <p><a class="underline-offset-2 hover:underline" href="{% url 'privacy' %}">Privacy</a>{% if DEMO_MODE %} · <span>Demo mode</span>{% endif %}</p>
+    </div>
+  </footer>
+  {% endblock %}
+  {% block scripts %}{% endblock %}
+</body>
+</html>

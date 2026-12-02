@@ -1,0 +1,105 @@
+{% extends "base.html" %}{% load bb %}
+{% block title %}The right donor, not every donor{% endblock %}
+{% block main_class %}{% endblock %}
+{% block content %}
+<section class="border-b border-[#FECDCA] bg-[#FEF3F2] text-ink">
+  <div class="mx-auto grid max-w-7xl items-center gap-10 px-4 py-14 sm:px-6 md:py-20 lg:grid-cols-[1.1fr,1fr]">
+    <div>
+      <p class="inline-flex items-center gap-2 rounded-full border border-[#FECDCA] bg-white px-3 py-1 text-[13px] font-medium text-crimson">
+        {% icon "shield" 16 %} Emergency blood donor matching
+      </p>
+      <h1 class="mt-5 text-4xl font-extrabold leading-[1.05] tracking-[-0.035em] sm:text-5xl lg:text-[60px]">The right donor,<br><span class="text-crimson">not every donor.</span></h1>
+      <p class="mt-5 max-w-xl text-lg leading-relaxed text-sub">
+        When an emergency request comes in, hundreds of people want to help but only a few are the right blood group, nearby, available and eligible.
+        BloodBridge finds those few, pages them in small waves, and stands everyone else down.
+      </p>
+      <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+        <a href="{% url 'donors:register' %}" class="btn-primary !min-h-[48px] !px-5 !text-[15px]">
+          Register as a donor {% icon "arrow-right" 18 %}
+        </a>
+        <a href="{% url 'hospital_join' %}" class="btn-secondary !min-h-[48px] !px-5 !text-[15px]">
+          {% icon "building" 18 %} I represent a hospital
+        </a>
+      </div>
+      <dl class="mt-10 grid max-w-lg grid-cols-3 gap-6 border-t border-[#FECDCA] pt-6">
+        <div><dt class="text-[13px] text-sub">Donors paged</dt><dd class="mt-1 text-2xl font-bold text-crimson">5× fewer</dd></div>
+        <div><dt class="text-[13px] text-sub">Wasted trips</dt><dd class="mt-1 text-2xl font-bold text-crimson">~90% less</dd></div>
+        <div><dt class="text-[13px] text-sub">Phone numbers shared</dt><dd class="mt-1 text-2xl font-bold text-crimson">Zero</dd></div>
+      </dl>
+      <p class="mt-3 text-xs text-mute">Figures from the Bengaluru demo simulation against a naive broadcast.</p>
+    </div>
+    <div class="mx-auto w-full max-w-[520px]">
+      {% include "partials/donor_illustration.svg.html" %}
+    </div>
+  </div>
+</section>
+
+<section class="mx-auto max-w-7xl px-4 py-16 sm:px-6">
+  <div class="max-w-2xl">
+    <p class="eyebrow">The problem</p>
+    <h2 class="mt-2 text-3xl font-bold">Many willing. Few suitable.</h2>
+    <p class="mt-3 text-sub">A social-media broadcast reaches everyone. Most can't help, and the ones who travel anyway get turned away at the blood bank. Every request has to pass four filters.</p>
+  </div>
+  <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="card card-pad"><span class="text-crimson">{% icon "drop" 24 %}</span><h3 class="mt-3 font-semibold">Right blood group</h3><p class="mt-1 text-sm text-sub">Component-aware: red-cell, plasma and platelet rules differ.</p></div>
+    <div class="card card-pad"><span class="text-crimson">{% icon "clock" 24 %}</span><h3 class="mt-3 font-semibold">Available now</h3><p class="mt-1 text-sm text-sub">Respects the hours donors said they're free, and never over-pages.</p></div>
+    <div class="card card-pad"><span class="text-crimson">{% icon "map-pin" 24 %}</span><h3 class="mt-3 font-semibold">Close enough</h3><p class="mt-1 text-sm text-sub">Travel time by time of day, scored against the request deadline.</p></div>
+    <div class="card card-pad"><span class="text-crimson">{% icon "check-circle" 24 %}</span><h3 class="mt-3 font-semibold">Eligible to donate</h3><p class="mt-1 text-sm text-sub">Age, weight, donation gap and deferrals pre-checked before anyone is paged.</p></div>
+  </div>
+</section>
+
+<section class="border-y border-line bg-white">
+  <div class="mx-auto max-w-7xl px-4 py-16 sm:px-6">
+    <p class="eyebrow">How a request gets filled</p>
+    <h2 class="mt-2 text-3xl font-bold">Four steps, from request to donation</h2>
+    <ol class="mt-10 grid gap-8 md:grid-cols-4">
+      <li>
+        <div class="flex items-center gap-3"><span class="flex h-11 w-11 items-center justify-center rounded-xl bg-crimson-soft text-crimson">{% icon "shield" 22 %}</span><span class="text-sm font-semibold text-mute">01</span></div>
+        <h3 class="mt-4 text-lg font-semibold">Verified at source</h3>
+        <p class="mt-1.5 text-sm leading-relaxed text-sub">Only registered, verified hospitals can raise a request, and each one is confirmed by a one-time code. Donors see who is asking.</p>
+      </li>
+      <li>
+        <div class="flex items-center gap-3"><span class="flex h-11 w-11 items-center justify-center rounded-xl bg-crimson-soft text-crimson">{% icon "target" 22 %}</span><span class="text-sm font-semibold text-mute">02</span></div>
+        <h3 class="mt-4 text-lg font-semibold">Matched, not broadcast</h3>
+        <p class="mt-1.5 text-sm leading-relaxed text-sub">Compatible, eligible donors are ranked by how likely they are to make it in time, using a model trained on response history.</p>
+      </li>
+      <li>
+        <div class="flex items-center gap-3"><span class="flex h-11 w-11 items-center justify-center rounded-xl bg-crimson-soft text-crimson">{% icon "waves" 22 %}</span><span class="text-sm font-semibold text-mute">03</span></div>
+        <h3 class="mt-4 text-lg font-semibold">Paged in waves</h3>
+        <p class="mt-1.5 text-sm leading-relaxed text-sub">Just enough donors are paged to cover the need with a safety margin. If replies fall short, the next wave goes out. Once filled, everyone else is thanked and stood down.</p>
+      </li>
+      <li>
+        <div class="flex items-center gap-3"><span class="flex h-11 w-11 items-center justify-center rounded-xl bg-crimson-soft text-crimson">{% icon "stethoscope" 22 %}</span><span class="text-sm font-semibold text-mute">04</span></div>
+        <h3 class="mt-4 text-lg font-semibold">Checked by clinicians</h3>
+        <p class="mt-1.5 text-sm leading-relaxed text-sub">Each donor arrives with a QR pass. Medical staff screen them and record the outcome. BloodBridge never makes the final call.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="mx-auto max-w-7xl px-4 py-12 sm:px-6">
+  <div class="card flex flex-col gap-6 p-6 md:flex-row md:items-center md:p-8">
+    <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#F2F4F7] text-ink">{% icon "lock" 24 %}</span>
+    <div class="flex-1">
+      <h2 class="text-xl font-bold">Our privacy promise</h2>
+      <p class="mt-1 text-sub">Hospitals see you as an anonymous ID and an approximate area, never your name, exact location or phone number. If you accept, calls go through a masked relay. Location trails and contact links are deleted 24 hours after a request closes.</p>
+    </div>
+    <a class="btn-secondary" href="{% url 'privacy' %}">How we protect donors</a>
+  </div>
+</section>
+
+<section class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
+  <div class="grid gap-4 md:grid-cols-2">
+    <div class="card card-pad">
+      <h2 class="text-xl font-bold">Ready when it matters</h2>
+      <p class="mt-1 text-sub">Takes three minutes. You'll only hear from us when you're a genuine match, and you can pause anytime.</p>
+      <a class="btn-primary mt-5" href="{% url 'donors:register' %}">Register as a donor</a>
+    </div>
+    <div class="card card-pad">
+      <h2 class="text-xl font-bold">For hospitals and blood banks</h2>
+      <p class="mt-1 text-sub">Raise a verified request and watch it fill on a live map, with screening built in.</p>
+      <a class="btn-secondary mt-5" href="{% url 'hospital_join' %}">I represent a hospital</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

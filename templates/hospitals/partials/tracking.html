@@ -1,0 +1,31 @@
+{% load bb %}
+{% if snap.tracking %}
+<section class="card" aria-labelledby="track-title">
+  <div class="flex items-center justify-between border-b border-line px-5 py-3">
+    <h2 id="track-title" class="font-semibold">Accepted donors · live status</h2>
+    <p class="text-xs text-mute">Names are shown only after a donor accepts.</p>
+  </div>
+  <ul class="divide-y divide-[#F2F4F7]">
+    {% for t in snap.tracking %}{% with m=t.m %}
+    <li class="grid gap-3 px-5 py-4 md:grid-cols-[220px,1fr,160px] md:items-center">
+      <div class="min-w-0">
+        <p class="font-semibold">{{ m.short_name }}</p>
+        <p class="text-xs text-mute">{{ m.donor.public_label }} · {{ m.donor.blood_type|blood }}{% if m.self_volunteered %} · volunteered{% endif %}</p>
+      </div>
+      <ol class="grid grid-cols-4 gap-1.5" aria-label="Progress for {{ m.short_name }}">
+        {% for label in "Accepted,On the way,Arrived,Donated"|split_csv %}
+        <li>
+          <span class="block h-1.5 rounded-full {% if forloop.counter <= t.step %}{% if m.status == 'DEFERRED_AT_SCREENING' and forloop.counter == 4 %}bg-crimson{% else %}bg-[#027A48]{% endif %}{% else %}bg-[#E4E7EC]{% endif %}"></span>
+          <span class="mt-1 block text-[11px] font-medium {% if forloop.counter == t.step %}text-ink{% else %}text-mute{% endif %}">{% if forloop.counter == 4 and m.status == 'DEFERRED_AT_SCREENING' %}Deferred{% else %}{{ label }}{% endif %}</span>
+        </li>
+        {% endfor %}
+      </ol>
+      <div class="text-sm md:text-right">
+        {% if t.eta_left %}<p class="font-semibold">~{{ t.eta_left|floatformat:0 }} min away</p>{% else %}<p class="font-semibold">{% chip m.status %}</p>{% endif %}
+        {% if t.relay and m.status != "DONATED" %}<p class="mt-0.5 inline-flex items-center gap-1 text-xs text-mute">{% icon "phone" 12 %}{{ t.relay.masked_number }}</p>{% endif %}
+      </div>
+    </li>
+    {% endwith %}{% endfor %}
+  </ul>
+</section>
+{% endif %}

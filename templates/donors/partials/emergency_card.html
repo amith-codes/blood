@@ -1,0 +1,25 @@
+{% load bb %}
+{# Shared emergency alert card. Either `m` (paged match) or `n` (nearby open request) is set. #}
+{% with r=req %}
+<article class="card mt-3 overflow-hidden" aria-labelledby="em-{{ r.pk }}">
+  <div class="flex items-center gap-2 bg-crimson px-5 py-2.5 text-white">
+    <span class="relative flex h-2.5 w-2.5" aria-hidden="true"><span class="pulse-ring absolute inline-flex h-full w-full rounded-full bg-white"></span><span class="relative inline-flex h-2.5 w-2.5 rounded-full bg-white"></span></span>
+    <p class="text-sm font-bold uppercase tracking-[.08em]">Emergency · {{ r.get_urgency_display }}</p>
+    <span class="ml-auto text-xs font-medium text-white/85">Needed by {{ r.deadline|date:"H:i" }}</span>
+  </div>
+  <div class="p-5 sm:p-6">
+    <p class="inline-flex items-center gap-1 text-sm font-medium text-[#027A48]">{% icon "shield" 16 %} Verified by {{ r.hospital.name }}</p>
+    <h3 id="em-{{ r.pk }}" class="mt-2 text-xl font-bold">{{ r.units_needed }} unit{{ r.units_needed|pluralize }} of {{ r.blood_group_needed|blood }} {{ r.get_component_display|lower }} needed. Are you available?</h3>
+    <dl class="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+      <div><dt class="text-mute">Hospital</dt><dd class="font-medium">{{ r.hospital.name }}, {{ r.hospital.area_name }}</dd></div>
+      <div><dt class="text-mute">Your travel time</dt><dd class="font-medium">About {{ eta|floatformat:0 }} min ({{ dist|floatformat:1 }} km)</dd></div>
+      <div><dt class="text-mute">Your blood type</dt><dd class="font-medium">{{ donor.blood_type|blood }}: a match</dd></div>
+    </dl>
+    <p class="mt-4 text-sm text-sub">{% if paged %}You were chosen because you match and are nearby. Only a small group has been asked.{% else %}This hospital is looking for donors with your blood type near you. Offer to help and they'll see you're coming.{% endif %} A medical team will confirm on arrival whether you can donate.</p>
+  </div>
+  <form method="post" action="{{ action }}" class="grid grid-cols-2 gap-px border-t border-line bg-line">{% csrf_token %}
+    <button name="answer" value="no" class="min-h-[56px] bg-white text-[15px] font-semibold text-sub hover:bg-[#F9FAFB]">Not this time</button>
+    <button name="answer" value="yes" class="min-h-[56px] bg-crimson text-[15px] font-semibold text-white hover:bg-crimson-dark">Accept · I can go now</button>
+  </form>
+</article>
+{% endwith %}

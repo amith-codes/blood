@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% load bb %}
+{% block title %}Inbox{% endblock %}
+{% block scripts %}
+<script>
+// Put the emergency count in the tab title so a waiting request is noticed even in a background tab.
+(function () {
+  const base = document.title;
+  function update() {
+    const el = document.getElementById("em-count");
+    const n = el ? parseInt(el.dataset.count || "0", 10) : 0;
+    document.title = n > 0 ? "(" + n + ") Emergency request · BloodBridge" : base;
+  }
+  document.addEventListener("htmx:afterSwap", update);
+  update();
+})();
+</script>
+{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-3xl">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <p class="eyebrow">{{ donor.public_label }} · {{ donor.blood_type|blood }} · {{ donor.area_name }}</p>
+      <h1 class="mt-1 text-2xl font-bold sm:text-3xl">Hello, {{ request.user.first_name|default:request.user.username }}</h1>
+    </div>
+    {% if donor.is_active %}{% tone_chip "green" "Available for requests" %}{% else %}{% tone_chip "grey" "Paused" %}{% endif %}
+  </div>
+  <div id="inbox-live" class="mt-6" hx-get="{% url 'donors:inbox' %}" hx-trigger="every 4s" hx-swap="innerHTML">
+    {% include "donors/partials/inbox_live.html" %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% load bb %}
+<div class="rounded-xl border border-line">
+  <div class="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
+    <h3 class="text-sm font-semibold">Instant eligibility self-check</h3>
+    {% if incomplete %}{% tone_chip "grey" "Waiting for details" %}{% elif result.eligible %}{% tone_chip "green" "Looks eligible" %}{% else %}{% tone_chip "amber" "Not right now" %}{% endif %}
+  </div>
+  {% if incomplete %}
+    <p class="px-4 py-3 text-sm text-mute">Fill in date of birth, sex and weight to see your result.</p>
+  {% else %}
+  <ul class="divide-y divide-[#F2F4F7]">
+    {% for r in result.results %}
+    <li class="flex items-start gap-3 px-4 py-2.5 text-sm">
+      <span class="mt-0.5 {% if r.passed %}text-[#027A48]{% else %}text-[#B54708]{% endif %}">{% if r.passed %}{% icon "check" 16 label="Passes" %}{% else %}{% icon "alert" 16 label="Does not pass" %}{% endif %}</span>
+      <span>{{ r.reason }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  <p class="border-t border-line px-4 py-3 text-xs text-mute">{% if result.eligible %}You can still register if something changes later. {% else %}You can still register. We'll simply wait until you're eligible before contacting you. {% endif %}Final suitability is always decided by medical staff.</p>
+  {% endif %}
+</div>

@@ -1,0 +1,19 @@
+{% load bb %}
+<table class="table">
+  <thead><tr><th scope="col">Donor</th><th scope="col">Area</th><th scope="col" class="text-right">Score</th><th scope="col" class="text-right">Show-up</th><th scope="col" class="text-right">ETA</th><th scope="col">Channel</th><th scope="col">Status</th></tr></thead>
+  <tbody>
+  {% for m in snap.matches %}
+    <tr>
+      <td class="whitespace-nowrap"><span class="font-semibold">{{ m.hospital_label }}</span><span class="ml-1 text-xs text-mute">W{{ m.wave.wave_number }}</span></td>
+      <td class="whitespace-nowrap text-sub">{{ m.donor.area_name|default:"–" }} <span class="font-mono text-[11px] text-mute">{{ m.donor.geohash_area }}</span></td>
+      <td class="text-right font-semibold tabular-nums">{{ m.match_score|floatformat:2 }}</td>
+      <td class="text-right tabular-nums text-sub">{{ m.show_up_probability|pct }}</td>
+      <td class="whitespace-nowrap text-right tabular-nums text-sub">{{ m.eta_minutes|floatformat:0 }} min</td>
+      <td class="text-sub">{{ m.get_channel_display }}</td>
+      <td class="whitespace-nowrap">{% chip m.status %}{% if m.is_committed and m.relay %}<span class="ml-2 inline-flex items-center gap-1 text-xs text-mute" title="Masked relay number">{% icon "phone" 12 %}{{ m.relay.masked_number }}</span>{% endif %}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="7" class="py-8 text-center text-mute">No donors paged yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>

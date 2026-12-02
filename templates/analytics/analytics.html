@@ -1,0 +1,84 @@
+{% extends "base.html" %}{% load static bb %}
+{% block title %}Analytics{% endblock %}
+{% block head %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script><script src="{% static 'js/charts.js' %}" defer></script>{% endblock %}
+{% block content %}
+<p class="eyebrow">Analytics</p>
+<h1 class="mt-1 text-2xl font-bold sm:text-3xl">Matching performance</h1>
+<p class="mt-1 text-sub">Show-up model quality and how requests have been filled over the last 12 weeks.</p>
+
+<section class="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Key metrics">
+  <div class="card card-pad"><p class="text-sm font-medium text-sub">Model ROC-AUC</p><p class="stat-value mt-2 text-crimson">{{ metrics.roc_auc|floatformat:3 }}</p><p class="mt-2 text-xs text-mute">Held-out test set, {{ metrics.n_test|default:0 }} records</p></div>
+  <div class="card card-pad"><p class="text-sm font-medium text-sub">Brier score</p><p class="stat-value mt-2">{{ metrics.brier|floatformat:3 }}</p><p class="mt-2 text-xs text-mute">Lower is better calibrated</p></div>
+  <div class="card card-pad"><p class="text-sm font-medium text-sub">Requests filled</p><p class="stat-value mt-2">{{ fill_rate|pct }}</p><p class="mt-2 text-xs text-mute">{{ total_requests }} requests, last 12 weeks</p></div>
+  <div class="card card-pad"><p class="text-sm font-medium text-sub">Median time to fill</p><p class="stat-value mt-2">{{ median_fill|minutes }}</p><p class="mt-2 text-xs text-mute">Request raised → all units confirmed</p></div>
+</section>
+
+<div class="mt-6 grid gap-6 lg:grid-cols-2">
+  <section class="card card-pad" aria-labelledby="fi-title">
+    <h2 id="fi-title" class="font-semibold">What drives show-up probability</h2>
+    <p class="mt-1 text-xs text-mute">Gradient-boosting feature importance</p>
+    <div class="mt-4 h-72"><canvas id="c-importance" role="img" aria-label="Bar chart of feature importances"></canvas></div>
+    <details class="mt-3 text-sm"><summary class="min-h-[44px] cursor-pointer py-2 font-medium text-sub">View as table</summary>
+      <table class="table mt-2"><thead><tr><th scope="col">Feature</th><th scope="col" class="text-right">Importance</th></tr></thead><tbody>{% for f in metrics.feature_importances %}<tr><td>{{ f.feature }}</td><td class="text-right tabular-nums">{{ f.importance|floatformat:3 }}</td></tr>{% endfor %}</tbody></table>
+    </details>
+  </section>
+  <section class="card card-pad" aria-labelledby="dist-title">
+    <h2 id="dist-title" class="font-semibold">Response rate by distance</h2>
+    <p class="mt-1 text-xs text-mute">Share of paged donors who accepted, by distance from the hospital</p>
+    <div class="mt-4 h-72"><canvas id="c-distance" role="img" aria-label="Bar chart of response rate by distance band"></canvas></div>
+    <details class="mt-3 text-sm"><summary class="min-h-[44px] cursor-pointer py-2 font-medium text-sub">View as table</summary>
+      <table class="table mt-2"><thead><tr><th scope="col">Distance</th><th scope="col" class="text-right">Response rate</th><th scope="col" class="text-right">Pages</th></tr></thead><tbody>{% for b in metrics.response_by_distance %}<tr><td>{{ b.band }}</td><td class="text-right">{{ b.rate|pct }}</td><td class="text-right tabular-nums">{{ b.n }}</td></tr>{% endfor %}</tbody></table>
+    </details>
+  </section>
+  <section class="card card-pad" aria-labelledby="wk-title">
+    <h2 id="wk-title" class="font-semibold">Requests filled over time</h2>
+    <p class="mt-1 text-xs text-mute">Requests per week by outcome</p>
+    <div class="mt-4 h-72"><canvas id="c-weekly" role="img" aria-label="Stacked bar chart of filled and expired requests per week"></canvas></div>
+  </section>
+  <section class="card card-pad" aria-labelledby="med-title">
+    <h2 id="med-title" class="font-semibold">Median time to fill</h2>
+    <p class="mt-1 text-xs text-mute">Minutes, per week</p>
+    <div class="mt-4 h-72"><canvas id="c-median" role="img" aria-label="Line chart of weekly median minutes to fill"></canvas></div>
+  </section>
+  <section class="card card-pad lg:col-span-2" aria-labelledby="cal-title">
+    <h2 id="cal-title" class="font-semibold">Calibration</h2>
+    <p class="mt-1 text-xs text-mute">Predicted vs observed show-up rate in ten buckets. Points on the diagonal mean wave sizes are trustworthy.</p>
+    <div class="mt-4 h-72"><canvas id="c-calibration" role="img" aria-label="Calibration plot of predicted versus observed show-up rate"></canvas></div>
+    <p class="mt-3 text-xs text-mute">{{ metrics.model }} · trained on {{ metrics.n_train }} synthetic records{% if metrics.n_real_outcomes %} + {{ metrics.n_real_outcomes }} real outcomes{% endif %} · base rate {{ metrics.base_rate|pct }}. Retrain with <code>python manage.py train_model</code>.</p>
+  </section>
+</div>
+{{ charts|json_script:"chart-data" }}
+{% endblock %}
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const d = JSON.parse(document.getElementById("chart-data").textContent);
+  const C = window.BB_COLORS;
+  const pctAxis = { ticks: { callback: (v) => Math.round(v * 100) + "%" }, beginAtZero: true };
+  new Chart(document.getElementById("c-importance"), {
+    type: "bar", data: { labels: d.importance.labels, datasets: [{ label: "Importance", data: d.importance.values, backgroundColor: C.primary, maxBarThickness: 18 }] },
+    options: { indexAxis: "y", plugins: { legend: { display: false } }, scales: { x: { grid: { color: "#F2F4F7" } }, y: { grid: { display: false } } } },
+  });
+  new Chart(document.getElementById("c-distance"), {
+    type: "bar", data: { labels: d.distance.labels, datasets: [{ label: "Response rate", data: d.distance.values, backgroundColor: C.primary, maxBarThickness: 40 }] },
+    options: { plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => " " + (c.parsed.y * 100).toFixed(1) + "% accepted" } } }, scales: { y: pctAxis, x: { grid: { display: false } } } },
+  });
+  new Chart(document.getElementById("c-weekly"), {
+    type: "bar", data: { labels: d.weekly.labels, datasets: [
+      { label: "Filled", data: d.weekly.filled, backgroundColor: C.blue, maxBarThickness: 28, borderColor: "#fff", borderWidth: { top: 2 } },
+      { label: "Expired", data: d.weekly.expired, backgroundColor: C.primary, maxBarThickness: 28 } ] },
+    options: { interaction: { mode: "index" }, scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } } },
+  });
+  new Chart(document.getElementById("c-median"), {
+    type: "line", data: { labels: d.weekly.labels, datasets: [{ label: "Median minutes", data: d.weekly.median, borderColor: C.primary, backgroundColor: C.primary, pointRadius: 3, tension: 0.25 }] },
+    options: { interaction: { mode: "index", intersect: false }, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true }, x: { grid: { display: false } } } },
+  });
+  new Chart(document.getElementById("c-calibration"), {
+    type: "scatter", data: { datasets: [
+      { label: "Perfect calibration", data: [{ x: 0, y: 0 }, { x: 1, y: 1 }], type: "line", borderColor: C.grey, borderDash: [4, 4], pointRadius: 0, borderWidth: 1.5 },
+      { label: "Model", data: d.calibration.map((p) => ({ x: p.predicted, y: p.observed })), backgroundColor: C.primary, pointRadius: 5, pointHoverRadius: 7 } ] },
+    options: { scales: { x: { ...pctAxis, max: 1, title: { display: true, text: "Predicted" } }, y: { ...pctAxis, max: 1, title: { display: true, text: "Observed" } } } },
+  });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% load bb %}
+<div class="card card-pad">
+  <p class="text-sm font-medium text-sub">Units confirmed</p>
+  <p class="stat-value mt-2"><span class="text-crimson">{{ snap.confirmed }}</span><span class="text-mute">/{{ snap.req.units_needed }}</span></p>
+  <div class="progress mt-3" role="progressbar" aria-valuemin="0" aria-valuemax="{{ snap.req.units_needed }}" aria-valuenow="{{ snap.confirmed }}" aria-label="Units confirmed"><span style="width: {{ snap.progress_pct }}%"></span></div>
+  <p class="mt-2 text-xs text-mute">{{ snap.donated }} donated · +{{ snap.expected|floatformat:1 }} expected from replies</p>
+</div>
+<div class="card card-pad">
+  <p class="text-sm font-medium text-sub">Predicted fill time</p>
+  <p class="stat-value mt-2">{{ snap.predicted_fill }}</p>
+  <p class="mt-3 text-xs text-mute">{{ snap.predicted_fill_note }}</p>
+</div>
+<div class="card card-pad">
+  <p class="text-sm font-medium text-sub">Donors paged</p>
+  <p class="stat-value mt-2">{{ snap.paged }}<span class="text-lg font-semibold text-mute"> of {{ snap.eligible_pool }} eligible</span></p>
+  <p class="mt-3 text-xs text-mute">{{ snap.awaiting }} awaiting reply · {{ snap.waves|length }} wave{{ snap.waves|length|pluralize }}</p>
+</div>
+<div class="card card-pad">
+  <p class="text-sm font-medium text-sub">En route now</p>
+  <p class="stat-value mt-2">{{ snap.en_route }}</p>
+  <p class="mt-3 text-xs text-mute">{% if snap.remaining_s %}{{ snap.remaining_s|mmss }} to deadline{% else %}Deadline passed{% endif %}</p>
+</div>

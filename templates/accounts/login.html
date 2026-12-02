@@ -1,0 +1,50 @@
+{% extends "base.html" %}{% load bb %}
+{% block title %}{% if portal == "staff" %}Hospital staff sign-in{% else %}Donor sign-in{% endif %}{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-md">
+  <nav class="grid grid-cols-2 gap-1 rounded-[12px] border border-line bg-white p-1" aria-label="Choose sign-in type">
+    <a href="{% url 'accounts:login_donor' %}{% if portal == 'donor' and next %}?next={{ next|urlencode }}{% endif %}" class="flex min-h-[44px] items-center justify-center gap-2 rounded-[9px] text-sm font-semibold {% if portal == 'donor' %}bg-crimson text-white{% else %}text-sub hover:bg-[#F2F4F7]{% endif %}" {% if portal == 'donor' %}aria-current="page"{% endif %}>{% icon "user" 18 %} Donor</a>
+    <a href="{% url 'accounts:login_staff' %}{% if portal == 'staff' and next %}?next={{ next|urlencode }}{% endif %}" class="flex min-h-[44px] items-center justify-center gap-2 rounded-[9px] text-sm font-semibold {% if portal == 'staff' %}bg-crimson text-white{% else %}text-sub hover:bg-[#F2F4F7]{% endif %}" {% if portal == 'staff' %}aria-current="page"{% endif %}>{% icon "building" 18 %} Hospital staff</a>
+  </nav>
+
+  <div class="card card-pad mt-4">
+    <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-crimson-soft text-crimson">{% if portal == "staff" %}{% icon "building" 22 %}{% else %}{% icon "drop" 22 %}{% endif %}</span>
+    <h1 class="mt-4 text-2xl font-bold">{% if portal == "staff" %}Hospital staff sign-in{% else %}Donor sign-in{% endif %}</h1>
+    <p class="mt-1 text-sm text-sub">{% if portal == "staff" %}For blood bank and hospital teams: raise verified requests, watch the live console and screen donors.{% else %}See verified requests that match you, respond, and open your donor pass.{% endif %}</p>
+
+    {% if signed_in_as %}
+    <p class="mt-4 flex items-start gap-2 rounded-lg bg-[#F0F9FF] p-3 text-sm text-[#026AA2]">{% icon "info" 16 %} <span>You're currently signed in as {{ signed_in_role }} <strong>{{ signed_in_as }}</strong>. Signing in below will switch accounts.</span></p>
+    {% endif %}
+
+    <form method="post" class="mt-6 space-y-4" novalidate>{% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      {% if form.non_field_errors %}<div class="flex items-start gap-2 rounded-lg bg-[#FEF3F2] p-3 text-sm text-crimson" role="alert">{% icon "alert" 16 %}<p>{{ form.non_field_errors.0 }}</p></div>{% endif %}
+      <div>
+        <label class="field-label" for="id_username">Username</label>
+        <input class="input" id="id_username" name="username" autocomplete="username" required autofocus value="{{ form.username.value|default:'' }}">
+      </div>
+      <div>
+        <label class="field-label" for="id_password">Password</label>
+        <input class="input" id="id_password" name="password" type="password" autocomplete="current-password" required>
+      </div>
+      <button class="btn-primary w-full" type="submit">{% if portal == "staff" %}Sign in to the console{% else %}Sign in{% endif %}</button>
+    </form>
+    {% if portal == "donor" %}
+      <p class="mt-6 text-sm text-sub">New donor? <a class="font-semibold text-crimson hover:underline" href="{% url 'donors:register' %}">Register here</a></p>
+    {% else %}
+      <p class="mt-6 text-sm text-sub">Hospital accounts are created by your BloodBridge administrator after your hospital is verified.</p>
+    {% endif %}
+  </div>
+
+  {% if DEMO_MODE %}
+  <div class="card card-pad mt-4">
+    <p class="eyebrow">Demo account</p>
+    {% if portal == "staff" %}
+      <p class="mt-2 text-sm text-sub"><code class="font-semibold text-ink">staff1</code> / <code class="font-semibold text-ink">bloodbridge</code> · Southfield Medical Centre<br><span class="text-mute">staff2 … staff6 for the other hospitals · admin / admin12345</span></p>
+    {% else %}
+      <p class="mt-2 text-sm text-sub"><code class="font-semibold text-ink">asha</code> / <code class="font-semibold text-ink">bloodbridge</code> · O−, Jayanagar</p>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

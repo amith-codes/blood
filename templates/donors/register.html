@@ -1,0 +1,150 @@
+{% extends "base.html" %}{% load bb %}
+{% block title %}Register as a donor{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" defer></script>
+{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-3xl" x-data="wizard({{ initial_step }})">
+  <p class="eyebrow">Donor registration</p>
+  <h1 class="mt-1 text-2xl font-bold sm:text-3xl">Be the right donor at the right time</h1>
+  <p class="mt-1 text-sub">About three minutes. We only contact you when you genuinely match a verified request.</p>
+
+  <ol class="mt-6 grid grid-cols-4 gap-2" aria-label="Registration progress">
+    <template x-for="(label, i) in labels" :key="i">
+      <li class="flex flex-col gap-2">
+        <span class="h-1.5 rounded-full" :class="step > i ? 'bg-crimson' : 'bg-[#E4E7EC]'"></span>
+        <span class="hidden text-xs font-semibold sm:block" :class="step === i + 1 ? 'text-ink' : 'text-mute'" x-text="(i + 1) + '. ' + label" :aria-current="step === i + 1 ? 'step' : null"></span>
+      </li>
+    </template>
+  </ol>
+  <p class="mt-2 text-sm font-semibold sm:hidden" x-text="'Step ' + step + ' of 4: ' + labels[step - 1]"></p>
+
+  <form method="post" class="card card-pad mt-6" novalidate x-ref="form" @submit="submitting = true">{% csrf_token %}
+    {% if form.non_field_errors %}<p class="field-error mb-4" role="alert">{{ form.non_field_errors.0 }}</p>{% endif %}
+
+    {# ---------------- Step 1: account ---------------- #}
+    <section x-show="step === 1" data-step="1" aria-labelledby="s1">
+      <h2 id="s1" class="text-lg font-bold">Your account</h2>
+      <p class="mt-1 text-sm text-sub">Your name and number are never shown to hospitals.</p>
+      <div class="mt-5 grid gap-5 sm:grid-cols-2">
+        <div><label class="field-label" for="id_first_name">First name</label><input class="input" id="id_first_name" name="first_name" required autocomplete="given-name" value="{{ form.first_name.value|default:'' }}">{% for e in form.first_name.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</div>
+        <div><label class="field-label" for="id_last_name">Last name <span class="font-normal text-mute">(optional)</span></label><input class="input" id="id_last_name" name="last_name" autocomplete="family-name" value="{{ form.last_name.value|default:'' }}"></div>
+        <div><label class="field-label" for="id_username">Username</label><input class="input" id="id_username" name="username" required minlength="3" autocomplete="username" value="{{ form.username.value|default:'' }}">{% for e in form.username.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</div>
+        <div><label class="field-label" for="id_phone">Mobile number</label><input class="input" id="id_phone" name="phone" type="tel" required pattern="\+?[0-9]{10,13}" autocomplete="tel" placeholder="98xxxxxxxx" value="{{ form.phone.value|default:'' }}" aria-describedby="phone-help"><p class="field-help" id="phone-help">For SMS and voice alerts only. Hospitals reach you through a masked relay.</p>{% for e in form.phone.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</div>
+        <div class="sm:col-span-2"><label class="field-label" for="id_password">Password</label><input class="input" id="id_password" name="password" type="password" required minlength="8" autocomplete="new-password" aria-describedby="pw-help"><p class="field-help" id="pw-help">At least 8 characters.</p>{% for e in form.password.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</div>
+      </div>
+    </section>
+
+    {# ---------------- Step 2: health + self-check ---------------- #}
+    <section x-show="step === 2" x-cloak data-step="2" id="step2" aria-labelledby="s2">
+      <h2 id="s2" class="text-lg font-bold">Blood group and health</h2>
+      <p class="mt-1 text-sm text-sub">Used to pre-screen you so you're never asked to travel when you can't donate.</p>
+      <div class="mt-5 grid gap-5 sm:grid-cols-2">
+        <div><label class="field-label" for="id_blood_group">Blood group</label>
+          <select class="select" id="id_blood_group" name="blood_group" required>{% for v, l in form.blood_group.field.choices %}<option value="{{ v }}" {% if form.blood_group.value == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+        <div><label class="field-label" for="id_rh">Rh factor</label>
+          <select class="select" id="id_rh" name="rh" required>{% for v, l in form.rh.field.choices %}<option value="{{ v }}" {% if form.rh.value == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+        <div class="sm:col-span-2"><label class="choice"><input type="checkbox" name="is_bombay_phenotype" {% if form.is_bombay_phenotype.value %}checked{% endif %}> {{ form.is_bombay_phenotype.label }}</label></div>
+        <div><label class="field-label" for="id_dob">Date of birth</label><input class="input" type="date" id="id_dob" name="dob" required value="{{ form.dob.value|default:''|stringformat:'s' }}">{% for e in form.dob.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</div>
+        <div><label class="field-label" for="id_sex">Sex</label>
+          <select class="select" id="id_sex" name="sex" required>{% for v, l in form.sex.field.choices %}<option value="{{ v }}" {% if form.sex.value == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+          <p class="field-help">Donation intervals differ by sex.</p></div>
+        <div><label class="field-label" for="id_weight_kg">Weight (kg)</label><input class="input" type="number" step="0.5" min="20" max="250" id="id_weight_kg" name="weight_kg" required value="{{ form.weight_kg.value|default:'' }}">{% for e in form.weight_kg.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</div>
+        <div><label class="field-label" for="id_last_donation_date">Last donation <span class="font-normal text-mute">(if any)</span></label><input class="input" type="date" id="id_last_donation_date" name="last_donation_date" value="{{ form.last_donation_date.value|default:''|stringformat:'s' }}">{% for e in form.last_donation_date.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</div>
+      </div>
+      <fieldset class="mt-5">
+        <legend class="field-label">Do any of these apply to you right now?</legend>
+        <div class="grid gap-2">
+          {% for v, l in form.deferrals.field.choices %}<label class="choice"><input type="checkbox" name="deferrals" value="{{ v }}" {% if v in form.deferrals.value %}checked{% endif %}> {{ l }}</label>{% endfor %}
+        </div>
+      </fieldset>
+      <div class="mt-5" id="self-check" hx-post="{% url 'donors:self_check' %}" hx-include="#step2" hx-trigger="change from:#step2 delay:250ms, load" aria-live="polite">
+        {% include "donors/partials/self_check.html" with incomplete=True %}
+      </div>
+    </section>
+
+    {# ---------------- Step 3: location + contact ---------------- #}
+    <section x-show="step === 3" x-cloak data-step="3" aria-labelledby="s3">
+      <h2 id="s3" class="text-lg font-bold">Location and contact preferences</h2>
+      <p class="mt-1 text-sm text-sub">We store only an approximate location (about 100 m) and show hospitals only your neighbourhood.</p>
+      <div class="mt-5 grid gap-5 sm:grid-cols-2">
+        <div class="sm:col-span-2"><label class="field-label" for="id_area">Area you live in</label>
+          <select class="select" id="id_area" name="area" required x-model="area" @change="moveToArea()">{% for v, l in form.area.field.choices %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
+        <div class="sm:col-span-2">
+          <p class="field-label" id="pin-label">Fine-tune your pin <span class="font-normal text-mute">(optional)</span></p>
+          <div id="reg-map" class="h-64 w-full overflow-hidden rounded-xl border border-line" role="application" aria-labelledby="pin-label"></div>
+          <p class="field-help">Tap the map to move the pin. It's rounded before we save it.</p>
+          <input type="hidden" name="lat" x-model="lat"><input type="hidden" name="lng" x-model="lng">
+        </div>
+        <div><label class="field-label" for="id_preferred_language">Language</label>
+          <select class="select" id="id_preferred_language" name="preferred_language">{% for v, l in form.preferred_language.field.choices %}<option value="{{ v }}" {% if form.preferred_language.value == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+          <p class="field-help">SMS and voice calls use this language.</p></div>
+        <div><label class="field-label" for="id_preferred_channel">How should we reach you?</label>
+          <select class="select" id="id_preferred_channel" name="preferred_channel">{% for v, l in form.preferred_channel.field.choices %}<option value="{{ v }}" {% if form.preferred_channel.value == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+      </div>
+      <fieldset class="mt-5">
+        <legend class="field-label">When are you usually free to donate?</legend>
+        <div class="grid gap-2 sm:grid-cols-2">
+          {% for v, l in form.availability.field.choices %}<label class="choice"><input type="radio" name="availability" value="{{ v }}" {% if form.availability.value == v or not form.availability.value and v == 'evenings' %}checked{% endif %}> {{ l }}</label>{% endfor %}
+        </div>
+        <p class="field-help">For a critical request we may still ask outside these hours, but we rank you lower then.</p>
+      </fieldset>
+    </section>
+
+    {# ---------------- Step 4: consent ---------------- #}
+    <section x-show="step === 4" x-cloak data-step="4" aria-labelledby="s4">
+      <h2 id="s4" class="text-lg font-bold">Consent</h2>
+      <ul class="mt-4 space-y-3 text-sm text-sub">
+        <li class="flex gap-3"><span class="text-crimson">{% icon "eye-off" 18 %}</span>Hospitals see you as an anonymous ID and approximate area until you accept a request.</li>
+        <li class="flex gap-3"><span class="text-crimson">{% icon "phone" 18 %}</span>Your phone number is never shared. Calls go through a masked relay.</li>
+        <li class="flex gap-3"><span class="text-crimson">{% icon "trash" 18 %}</span>Location trails are deleted 24 hours after a request closes.</li>
+        <li class="flex gap-3"><span class="text-crimson">{% icon "stethoscope" 18 %}</span>Our checks are pre-screening only. A medical team decides whether you can donate.</li>
+      </ul>
+      <label class="choice mt-5 items-start"><input type="checkbox" name="consent" required class="mt-0.5" {% if form.consent.value %}checked{% endif %}> <span>{{ form.consent.label }}</span></label>
+      {% for e in form.consent.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+    </section>
+
+    <div class="mt-8 flex items-center justify-between border-t border-line pt-5">
+      <button type="button" class="btn-ghost" @click="back()" x-show="step > 1" x-cloak>{% icon "arrow-left" 18 %} Back</button>
+      <span x-show="step === 1"></span>
+      <button type="button" class="btn-primary" @click="next()" x-show="step < 4">Continue {% icon "arrow-right" 18 %}</button>
+      <button type="submit" class="btn-primary" x-show="step === 4" x-cloak :disabled="submitting">Create my donor profile</button>
+    </div>
+  </form>
+  <p class="mt-4 text-center text-sm text-sub">Already registered? <a class="font-semibold text-crimson hover:underline" href="{% url 'accounts:login_donor' %}">Sign in</a></p>
+</div>
+{% endblock %}
+{% block scripts %}
+{{ areas|json_script:"areas-data" }}
+<script>
+function wizard(initial) {
+  const areas = JSON.parse(document.getElementById("areas-data").textContent);
+  return {
+    step: initial, submitting: false,
+    labels: ["Account", "Health", "Location & contact", "Consent"],
+    area: "{{ form.area.value|default:'Jayanagar'|escapejs }}", lat: "", lng: "", map: null, pin: null,
+    valid() {
+      const fields = this.$refs.form.querySelectorAll('[data-step="' + this.step + '"] input, [data-step="' + this.step + '"] select');
+      for (const f of fields) { if (!f.checkValidity()) { f.reportValidity(); f.focus(); return false; } }
+      return true;
+    },
+    next() { if (this.valid()) { this.step++; window.scrollTo({ top: 0, behavior: "smooth" }); if (this.step === 3) this.$nextTick(() => this.initMap()); } },
+    back() { this.step--; },
+    initMap() {
+      if (this.map) { this.map.invalidateSize(); return; }
+      const a = areas.find(x => x.name === this.area) || areas[0];
+      this.map = L.map("reg-map", { scrollWheelZoom: false }).setView([a.lat, a.lng], 14);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 18, attribution: "&copy; OpenStreetMap contributors" }).addTo(this.map);
+      this.pin = L.circleMarker([a.lat, a.lng], { radius: 9, color: "#B42318", weight: 3, fillColor: "#fff", fillOpacity: 1 }).addTo(this.map);
+      this.map.on("click", (e) => { this.pin.setLatLng(e.latlng); this.lat = e.latlng.lat.toFixed(3); this.lng = e.latlng.lng.toFixed(3); });
+    },
+    moveToArea() {
+      const a = areas.find(x => x.name === this.area);
+      this.lat = ""; this.lng = "";
+      if (a && this.map) { this.map.setView([a.lat, a.lng], 14); this.pin.setLatLng([a.lat, a.lng]); }
+    },
+  };
+}
+</script>
+{% endblock %}

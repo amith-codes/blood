@@ -1,0 +1,29 @@
+{% load bb %}
+{% if snap.run and snap.run.state == "DONE" and snap.run.results %}{% with r=snap.run.results %}
+<section class="card card-pad" aria-labelledby="results-title">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <div>
+      <p class="eyebrow">Simulation results</p>
+      <h2 id="results-title" class="mt-1 text-xl font-bold">BloodBridge vs. naive broadcast</h2>
+    </div>
+    <p class="text-sm text-sub">Broadcast = every compatible donor within {{ r.naive.radius_km|floatformat:0 }} km messaged at once, no pre-screening.</p>
+  </div>
+  <div class="mt-5 overflow-x-auto">
+    <table class="table">
+      <thead><tr><th scope="col">Metric</th><th scope="col" class="text-right">BloodBridge</th><th scope="col" class="text-right">Naive broadcast</th></tr></thead>
+      <tbody>
+        <tr><td>Donors contacted</td><td class="text-right text-lg font-bold text-crimson">{{ r.bb.contacted }}</td><td class="text-right text-lg font-semibold">{{ r.naive.contacted }}</td></tr>
+        <tr><td>Ineligible donors contacted</td><td class="text-right font-bold">0</td><td class="text-right font-semibold">{{ r.naive.ineligible_contacted }}</td></tr>
+        <tr><td>Time to confirmed donors</td><td class="text-right font-bold">{{ r.bb.time_to_confirm_min|minutes }}</td><td class="text-right font-semibold">{{ r.naive.time_to_confirm_min|minutes }} <span class="text-xs font-normal text-mute">(unscreened yeses)</span></td></tr>
+        <tr><td>Time to units collected</td><td class="text-right font-bold">{{ r.bb.time_to_fill_min|minutes }}</td><td class="text-right font-semibold">{{ r.naive.time_to_fill_min|minutes }}</td></tr>
+        <tr><td>Wasted trips</td><td class="text-right font-bold">{{ r.bb.wasted_trips }}</td><td class="text-right font-semibold">{{ r.naive.wasted_trips }}</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="mt-5 grid gap-4 sm:grid-cols-3">
+    <div class="rounded-xl bg-[#ECFDF3] p-4"><p class="text-sm text-[#027A48]">Wasted trips avoided</p><p class="mt-1 text-3xl font-bold text-[#027A48]">{{ r.wasted_trips_avoided }}</p></div>
+    <div class="rounded-xl bg-[#F0F9FF] p-4"><p class="text-sm text-[#026AA2]">Donors not disturbed</p><p class="mt-1 text-3xl font-bold text-[#026AA2]">{{ r.contacts_saved }}</p></div>
+    <div class="rounded-xl bg-[#F2F4F7] p-4"><p class="text-sm text-sub">Waves used</p><p class="mt-1 text-3xl font-bold">{{ r.bb.waves }}</p></div>
+  </div>
+</section>
+{% endwith %}{% endif %}

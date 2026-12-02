@@ -1,0 +1,43 @@
+{% extends "base.html" %}{% load bb %}
+{% block title %}Profile{% endblock %}
+{% block content %}
+<div class="mx-auto grid max-w-5xl gap-6 lg:grid-cols-[1fr,340px]">
+  <div>
+    <p class="eyebrow">{{ donor.public_label }}</p>
+    <h1 class="mt-1 text-2xl font-bold sm:text-3xl">Your donor profile</h1>
+    <form method="post" class="card card-pad mt-6 space-y-5">{% csrf_token %}
+      <div class="grid gap-5 sm:grid-cols-2">
+        <div><label class="field-label" for="id_preferred_language">Language</label><select class="select" id="id_preferred_language" name="preferred_language">{% for v, l in form.preferred_language.field.choices %}<option value="{{ v }}" {% if form.preferred_language.value == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+        <div><label class="field-label" for="id_preferred_channel">Contact channel</label><select class="select" id="id_preferred_channel" name="preferred_channel">{% for v, l in form.preferred_channel.field.choices %}<option value="{{ v }}" {% if form.preferred_channel.value == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+        <div><label class="field-label" for="id_last_donation_date">Last donation</label><input class="input" type="date" id="id_last_donation_date" name="last_donation_date" value="{{ donor.last_donation_date|date:'Y-m-d' }}"></div>
+        <div><label class="field-label" for="id_weight_kg">Weight (kg)</label><input class="input" type="number" step="0.5" id="id_weight_kg" name="weight_kg" value="{{ form.weight_kg.value }}"></div>
+        <div class="sm:col-span-2"><label class="field-label" for="id_availability">Availability</label><select class="select" id="id_availability" name="availability">{% for v, l in form.availability.field.choices %}<option value="{{ v }}" {% if form.availability.value == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+        <div class="sm:col-span-2"><label class="field-label" for="id_add_deferral">Declare a new deferral</label><select class="select" id="id_add_deferral" name="add_deferral">{% for v, l in form.add_deferral.field.choices %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
+      </div>
+      <label class="choice"><input type="checkbox" name="is_active" {% if form.is_active.value %}checked{% endif %}> Available for requests</label>
+      <label class="choice"><input type="checkbox" name="consent_given" {% if form.consent_given.value %}checked{% endif %}> I consent to be contacted about verified requests</label>
+      <div class="flex justify-end"><button class="btn-primary" type="submit">Save changes</button></div>
+    </form>
+  </div>
+  <aside class="space-y-4">
+    <div class="card card-pad">
+      <h2 class="font-semibold">Pre-screen today</h2>
+      <p class="mt-1 text-xs text-mute">Whole blood. Final decision by medical staff.</p>
+      <ul class="mt-3 space-y-2 text-sm">
+        {% for r in check.results %}<li class="flex gap-2"><span class="{% if r.passed %}text-[#027A48]{% else %}text-[#B54708]{% endif %}">{% if r.passed %}{% icon "check" 16 label="Passes" %}{% else %}{% icon "alert" 16 label="Does not pass" %}{% endif %}</span><span>{{ r.reason }}</span></li>{% endfor %}
+      </ul>
+    </div>
+    <div class="card card-pad">
+      <h2 class="font-semibold">Response history</h2>
+      <dl class="mt-3 grid grid-cols-2 gap-3 text-sm">
+        <div><dt class="text-mute">Requests answered</dt><dd class="text-lg font-bold">{{ donor.response_history_count }}</dd></div>
+        <div><dt class="text-mute">Response rate</dt><dd class="text-lg font-bold">{{ donor.response_rate|pct }}</dd></div>
+      </dl>
+    </div>
+    <div class="card card-pad">
+      <h2 class="font-semibold">Active deferrals</h2>
+      <ul class="mt-2 space-y-2 text-sm">{% for d in deferrals %}<li><p>{{ d.reason }}</p><p class="text-xs text-mute">Until {{ d.until_date|date:"d M Y" }}</p></li>{% empty %}<li class="text-mute">None</li>{% endfor %}</ul>
+    </div>
+  </aside>
+</div>
+{% endblock %}

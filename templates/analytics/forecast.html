@@ -1,0 +1,86 @@
+{% extends "base.html" %}{% load static bb %}
+{% block title %}Shortage forecast{% endblock %}
+{% block head %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script><script src="{% static 'js/charts.js' %}" defer></script>{% endblock %}
+{% block content %}
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="eyebrow">Shortage forecast</p>
+    <h1 class="mt-1 text-2xl font-bold sm:text-3xl">Expected demand, next 14 days</h1>
+    <p class="mt-1 max-w-2xl text-sub">Holt smoothing with weekly seasonality and last year's seasonal shape (e.g. platelet demand rises in the dengue season). Pre-alert eligible donors before a shortage hits.</p>
+  </div>
+  <div class="flex flex-wrap items-center gap-2">
+  <nav class="inline-flex rounded-[10px] border border-[#D0D5DD] bg-white p-0.5" aria-label="Forecast date">
+    <a href="?component={{ component }}" class="inline-flex min-h-[40px] items-center rounded-lg px-3 text-sm font-semibold {% if not preview %}bg-[#F2F4F7] text-ink{% else %}text-sub hover:bg-[#F2F4F7]{% endif %}" {% if not preview %}aria-current="page"{% endif %}>Today</a>
+    <a href="?component={{ component }}&as_of=dengue" class="inline-flex min-h-[40px] items-center rounded-lg px-3 text-sm font-semibold {% if preview %}bg-[#F2F4F7] text-ink{% else %}text-sub hover:bg-[#F2F4F7]{% endif %}" {% if preview %}aria-current="page"{% endif %}>Dengue-season preview</a>
+  </nav>
+  <nav class="inline-flex flex-wrap rounded-[10px] border border-[#D0D5DD] bg-white p-0.5" aria-label="Component">
+    {% for v, l in components %}<a href="?component={{ v }}{% if preview %}&as_of=dengue{% endif %}" class="inline-flex min-h-[40px] items-center rounded-lg px-3 text-sm font-semibold {% if v == component %}bg-crimson text-white{% else %}text-sub hover:bg-[#F2F4F7]{% endif %}" {% if v == component %}aria-current="page"{% endif %}>{{ l }}</a>{% endfor %}
+  </nav>
+  </div>
+</div>
+{% if preview %}<p class="mt-4 flex items-start gap-2 rounded-lg bg-[#FFFAEB] p-3 text-sm text-[#B54708]">{% icon "info" 16 %} Showing the forecast as it looked on {{ as_of|date:"d M Y" }}, at the start of peak dengue season. Eligible-donor counts are today's.</p>{% endif %}
+
+<div class="mt-6 grid gap-6 xl:grid-cols-[1fr,1fr]" x-data="{ g: '{{ rows.0.group }}' }">
+  <section class="card card-pad xl:col-span-2" aria-labelledby="fc-title">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h2 id="fc-title" class="font-semibold">Daily units: last 6 weeks and forecast</h2>
+      <label class="flex items-center gap-2 text-sm"><span class="text-sub">Blood group</span>
+        <select class="select !min-h-[40px] !w-auto" x-model="g" @change="window.bbForecast(g)">{% for r in rows %}<option value="{{ r.group }}">{{ r.group|blood }}</option>{% endfor %}</select>
+      </label>
+    </div>
+    <div class="mt-4 h-80"><canvas id="c-forecast" role="img" aria-label="Line chart of recent daily demand and 14-day forecast for the selected blood group"></canvas></div>
+  </section>
+  <section class="card overflow-hidden xl:col-span-2" aria-labelledby="tbl-title">
+    <div class="border-b border-line px-5 py-3"><h2 id="tbl-title" class="font-semibold">By blood group</h2></div>
+    <div class="overflow-x-auto">
+      <table class="table">
+        <thead><tr><th scope="col">Group</th><th scope="col" class="text-right">Last 14 days</th><th scope="col" class="text-right">Next 14 days</th><th scope="col" class="text-right">Change</th><th scope="col" class="text-right">Eligible donors</th><th scope="col">Outlook</th><th scope="col"><span class="sr-only">Action</span></th></tr></thead>
+        <tbody>
+        {% for r in rows %}
+          <tr>
+            <td class="font-semibold">{{ r.group|blood }}</td>
+            <td class="text-right tabular-nums">{{ r.last14 }}</td>
+            <td class="text-right font-semibold tabular-nums">{{ r.next14 }}</td>
+            <td class="text-right tabular-nums {% if r.change >= 10 %}text-crimson{% else %}text-sub{% endif %}">{% if r.change >= 0 %}+{% endif %}{{ r.change|floatformat:0 }}%</td>
+            <td class="text-right tabular-nums">{{ r.eligible }}</td>
+            <td>{% tone_chip r.risk.0 r.risk.1 %}</td>
+            <td class="text-right">
+              <form method="post" action="{% url 'analytics:pre_alert' %}">{% csrf_token %}
+                <input type="hidden" name="group" value="{{ r.group }}"><input type="hidden" name="component" value="{{ component }}">
+                <button class="{% if r.risk.0 == 'red' %}btn-primary{% else %}btn-secondary{% endif %} !min-h-[40px]" type="submit" aria-label="Pre-alert eligible {{ r.group }} donors">{% icon "bell" 16 %} Pre-alert</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="border-t border-line px-5 py-3 text-xs text-mute">Pre-alerts go to eligible donors of the exact type by SMS or in-app (never a voice call), at most once a week. "At risk" means demand is rising 25% or more, or there are fewer than 2 eligible donors per forecast unit.</p>
+  </section>
+</div>
+{{ rows|json_script:"fc-data" }}
+{% endblock %}
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const rows = JSON.parse(document.getElementById("fc-data").textContent);
+  const C = window.BB_COLORS;
+  let chart;
+  const fmt = (iso) => { const d = new Date(iso + "T00:00:00"); return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" }); };
+  window.bbForecast = function (group) {
+    const r = rows.find((x) => x.group === group) || rows[0];
+    const labels = r.history.map((p) => fmt(p.d)).concat(r.forecast.map((p) => fmt(p.d)));
+    const hist = r.history.map((p) => p.v).concat(r.forecast.map(() => null));
+    // Forecast line starts at the last observed point so the two series join.
+    const fc = r.history.map((p, i) => (i === r.history.length - 1 ? p.v : null)).concat(r.forecast.map((p) => p.v));
+    const data = { labels, datasets: [
+      { label: "Observed", data: hist, borderColor: C.blue, backgroundColor: C.blue, pointRadius: 0, pointHoverRadius: 4, tension: 0.2 },
+      { label: "Forecast", data: fc, borderColor: C.primary, backgroundColor: C.primary, borderDash: [6, 4], pointRadius: 0, pointHoverRadius: 4, tension: 0.2 } ] };
+    if (chart) { chart.data = data; chart.update(); return; }
+    chart = new Chart(document.getElementById("c-forecast"), { type: "line", data,
+      options: { interaction: { mode: "index", intersect: false }, scales: { y: { beginAtZero: true, title: { display: true, text: "Units / day" } }, x: { grid: { display: false }, ticks: { maxTicksLimit: 10 } } } } });
+  };
+  window.bbForecast(rows[0].group);
+});
+</script>
+{% endblock %}

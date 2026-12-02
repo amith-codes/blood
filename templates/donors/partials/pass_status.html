@@ -1,0 +1,27 @@
+{% load bb %}
+<div class="border-t border-line p-6">
+  <p class="text-sm font-semibold">Your trip</p>
+  <ol class="mt-3 grid grid-cols-4 gap-1.5" aria-label="Trip progress">
+    {% for label in "Accepted,On the way,Arrived,Donated"|split_csv %}
+    <li>
+      <span class="block h-1.5 rounded-full {% if forloop.counter <= step %}{% if m.status == 'DEFERRED_AT_SCREENING' and forloop.counter == 4 %}bg-[#B54708]{% else %}bg-[#027A48]{% endif %}{% else %}bg-[#E4E7EC]{% endif %}"></span>
+      <span class="mt-1 block text-[11px] font-medium {% if forloop.counter == step %}text-ink{% else %}text-mute{% endif %}">{% if forloop.counter == 4 and m.status == 'DEFERRED_AT_SCREENING' %}Deferred{% else %}{{ label }}{% endif %}</span>
+    </li>
+    {% endfor %}
+  </ol>
+  <p class="mt-3 text-sm text-sub">
+    {% if m.status == "ACCEPTED" %}{{ m.request.hospital.name }} knows you're coming. Tap <strong>I'm on my way</strong> when you leave.
+    {% elif m.status == "EN_ROUTE" %}On the way · about <strong>{{ eta_left|floatformat:0 }} min</strong> to go. The hospital can see your progress.
+    {% elif m.status == "ARRIVED" %}You've arrived. Show the QR pass at the blood bank desk.
+    {% elif m.status == "DONATED" %}Donation complete. Thank you, you've helped save a life.
+    {% elif m.status == "DEFERRED_AT_SCREENING" %}The medical team couldn't take a donation today. Thank you for coming; please rest and stay hydrated.
+    {% endif %}
+  </p>
+  {% if m.status == "ACCEPTED" or m.status == "EN_ROUTE" %}
+  <form method="post" action="{% url 'donors:trip_update' m.pk %}" class="mt-4 grid gap-2">{% csrf_token %}
+    {% if m.status == "ACCEPTED" %}<button class="btn-primary" name="action" value="on_my_way">{% icon "navigation" 18 %} I'm on my way</button>
+    {% else %}<button class="btn-primary" name="action" value="arrived">{% icon "map-pin" 18 %} I've arrived</button>{% endif %}
+    <button class="btn-ghost" name="action" value="withdraw" onclick="return confirm('Let the hospital know you can no longer come?')">I can't make it anymore</button>
+  </form>
+  {% endif %}
+</div>

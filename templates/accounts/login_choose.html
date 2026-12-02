@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% load bb %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-3xl">
+  <h1 class="text-center text-2xl font-bold sm:text-3xl">Sign in to BloodBridge</h1>
+  <p class="mt-2 text-center text-sub">Choose the account you use.</p>
+  <div class="mt-8 grid gap-4 sm:grid-cols-2">
+    <a href="{% url 'accounts:login_donor' %}" class="card card-pad block hover:border-[#D0D5DD]">
+      <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-crimson-soft text-crimson">{% icon "drop" 22 %}</span>
+      <h2 class="mt-4 text-lg font-bold">I'm a donor</h2>
+      <p class="mt-1 text-sm text-sub">See matching requests, respond, and open your donor pass.</p>
+      <span class="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-crimson">Donor sign-in {% icon "arrow-right" 16 %}</span>
+    </a>
+    <a href="{% url 'accounts:login_staff' %}" class="card card-pad block hover:border-[#D0D5DD]">
+      <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-[#F2F4F7] text-ink">{% icon "building" 22 %}</span>
+      <h2 class="mt-4 text-lg font-bold">I'm hospital staff</h2>
+      <p class="mt-1 text-sm text-sub">Raise verified requests, run the live console, and screen donors.</p>
+      <span class="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-crimson">Hospital sign-in {% icon "arrow-right" 16 %}</span>
+    </a>
+  </div>
+  <p class="mt-6 text-center text-sm text-sub">New donor? <a class="font-semibold text-crimson hover:underline" href="{% url 'donors:register' %}">Register here</a></p>
+</div>
+{% endblock %}

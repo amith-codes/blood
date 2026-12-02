@@ -1,0 +1,12 @@
+{% load bb %}<div class="flex items-center gap-2">
+  <span class="text-xs font-medium text-mute">Sim <span class="font-mono">+{{ snap.elapsed_min|floatformat:0 }} min</span></span>
+  <div class="inline-flex rounded-[10px] border border-[#D0D5DD] bg-white p-0.5" role="group" aria-label="Simulation speed">
+    {% with run=snap.run %}
+    <form hx-post="{% url 'hospitals:sim_speed' snap.req.pk %}" hx-target="#speed-ctl" hx-swap="innerHTML" class="contents">
+      <button name="speed" value="1" class="min-h-[40px] rounded-lg px-3 text-sm font-semibold {% if run.speed == 1 %}bg-crimson text-white{% else %}text-sub hover:bg-[#F2F4F7]{% endif %}" aria-pressed="{% if run.speed == 1 %}true{% else %}false{% endif %}">1×</button>
+      <button name="speed" value="5" class="min-h-[40px] rounded-lg px-3 text-sm font-semibold {% if run.speed == 5 %}bg-crimson text-white{% else %}text-sub hover:bg-[#F2F4F7]{% endif %}" aria-pressed="{% if run.speed == 5 %}true{% else %}false{% endif %}">5×</button>
+      <button name="speed" value="20" class="min-h-[40px] rounded-lg px-3 text-sm font-semibold {% if run.speed == 20 %}bg-crimson text-white{% else %}text-sub hover:bg-[#F2F4F7]{% endif %}" aria-pressed="{% if run.speed == 20 %}true{% else %}false{% endif %}">20×</button>
+    </form>
+    {% endwith %}
+  </div>
+</div>

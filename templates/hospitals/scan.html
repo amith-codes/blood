@@ -1,0 +1,57 @@
+{% extends "base.html" %}{% load bb %}
+{% block title %}Scan donor pass{% endblock %}
+{% block head %}<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-5xl">
+  <p class="eyebrow">Medical verification</p>
+  <h1 class="mt-1 text-2xl font-bold sm:text-3xl">Scan donor pass</h1>
+  <p class="mt-1 text-sub">Scan the QR pass on the donor's phone to see their pre-screen, then record your clinical decision.</p>
+  <div class="mt-6 grid gap-6 lg:grid-cols-[400px,1fr]" x-data="scanner()" x-init="init()">
+    <section class="card card-pad" aria-labelledby="cam-title">
+      <h2 id="cam-title" class="font-semibold">Camera</h2>
+      <div id="qr-reader" class="mt-3 overflow-hidden rounded-xl border border-line bg-[#F9FAFB]" style="min-height: 260px"></div>
+      <p class="field-help" x-text="camMsg"></p>
+      <div class="mt-3 flex gap-2">
+        <button type="button" class="btn-secondary flex-1" @click="start()" x-show="!running">{% icon "scan" 18 %} Start camera</button>
+        <button type="button" class="btn-secondary flex-1" @click="stop()" x-show="running" x-cloak>Stop camera</button>
+      </div>
+      <form class="mt-6 border-t border-line pt-5" hx-get="{% url 'hospitals:scan_lookup' %}" hx-target="#scan-result" hx-swap="innerHTML">
+        <label class="field-label" for="token">Or enter the pass code manually</label>
+        <div class="flex gap-2">
+          <input class="input font-mono" id="token" name="token" x-ref="token" autocomplete="off" placeholder="e.g. f3K9xQ2mZ1aB" required>
+          <button class="btn-primary" type="submit">Look up</button>
+        </div>
+        <p class="field-help">The code is printed under the QR on the donor's pass.</p>
+      </form>
+    </section>
+    <section id="scan-result" aria-live="polite">
+      <div class="card card-pad flex h-full min-h-[260px] flex-col items-center justify-center text-center">
+        <span class="text-mute">{% icon "scan" 32 %}</span>
+        <p class="mt-3 font-semibold">No pass scanned yet</p>
+        <p class="mt-1 max-w-sm text-sm text-sub">Pre-screen results help you prioritise. They don't replace your clinical assessment.</p>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function scanner() {
+  return {
+    qr: null, running: false, camMsg: "Camera access is only used while scanning.",
+    init() {},
+    start() {
+      if (!window.Html5Qrcode) { this.camMsg = "Scanner library not loaded. Use manual entry."; return; }
+      this.qr = this.qr || new Html5Qrcode("qr-reader");
+      this.qr.start({ facingMode: "environment" }, { fps: 10, qrbox: 220 }, (text) => {
+        this.$refs.token.value = text;
+        htmx.ajax("GET", "{% url 'hospitals:scan_lookup' %}?token=" + encodeURIComponent(text), { target: "#scan-result", swap: "innerHTML" });
+        this.stop();
+      }).then(() => { this.running = true; this.camMsg = "Point the camera at the donor's QR pass."; })
+        .catch(() => { this.camMsg = "Couldn't open a camera. Use manual entry below."; });
+    },
+    stop() { if (this.qr && this.running) { this.qr.stop().then(() => { this.running = false; }); } },
+  };
+}
+</script>
+{% endblock %}

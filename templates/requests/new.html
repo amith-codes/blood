@@ -1,0 +1,44 @@
+{% extends "base.html" %}{% load bb %}
+{% block title %}New request{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-2xl">
+  <a href="{% url 'hospitals:console' %}" class="inline-flex min-h-[44px] items-center gap-1 text-sm font-medium text-sub hover:text-ink">{% icon "arrow-left" 16 %} Console</a>
+  <h1 class="mt-2 text-2xl font-bold sm:text-3xl">New blood request</h1>
+  <p class="mt-1 text-sub">Step 1 of 2. Describe what you need. Next, you'll confirm the request with a one-time code sent to your blood bank's registered number.</p>
+  <form method="post" class="card card-pad mt-6 space-y-5" novalidate>{% csrf_token %}
+    {% if form.non_field_errors %}<p class="field-error" role="alert">{{ form.non_field_errors.0 }}</p>{% endif %}
+    <div>
+      <label class="field-label" for="{{ form.hospital.id_for_label }}">Hospital</label>
+      <select class="select" name="hospital" id="{{ form.hospital.id_for_label }}">{% for v, l in form.hospital.field.choices %}{% if v %}<option value="{{ v }}" {% if form.hospital.value|stringformat:"s" == v|stringformat:"s" %}selected{% endif %}>{{ l }}</option>{% endif %}{% endfor %}</select>
+      {% for e in form.hospital.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+    </div>
+    <div class="grid gap-5 sm:grid-cols-2">
+      <div>
+        <label class="field-label" for="id_blood_group_needed">Patient blood type</label>
+        <select class="select" name="blood_group_needed" id="id_blood_group_needed">{% for v, l in form.blood_group_needed.field.choices %}<option value="{{ v }}" {% if form.blood_group_needed.value == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+      </div>
+      <div>
+        <label class="field-label" for="id_component">Component</label>
+        <select class="select" name="component" id="id_component">{% for v, l in form.component.field.choices %}<option value="{{ v }}" {% if form.component.value == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+      </div>
+      <div>
+        <label class="field-label" for="id_units_needed">Units needed</label>
+        <input class="input" type="number" min="1" max="20" name="units_needed" id="id_units_needed" value="{{ form.units_needed.value|default:2 }}">
+        {% for e in form.units_needed.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+      </div>
+      <div>
+        <label class="field-label" for="id_deadline_minutes">Needed</label>
+        <select class="select" name="deadline_minutes" id="id_deadline_minutes">{% for v, l in form.deadline_minutes.field.choices %}<option value="{{ v }}" {% if form.deadline_minutes.value|stringformat:"s" == v|stringformat:"s" %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+      </div>
+    </div>
+    <fieldset>
+      <legend class="field-label">Urgency</legend>
+      <div class="grid gap-2 sm:grid-cols-3">
+        {% for v, l in form.urgency.field.choices %}<label class="choice"><input type="radio" name="urgency" value="{{ v }}" {% if form.urgency.value == v %}checked{% endif %}> {{ l }}</label>{% endfor %}
+      </div>
+    </fieldset>
+    <p class="flex items-start gap-2 rounded-lg bg-[#F0F9FF] p-3 text-sm text-[#026AA2]">{% icon "info" 16 %} Red cells, plasma and platelets have different compatibility rules. BloodBridge applies the right one for the component you choose.</p>
+    <div class="flex justify-end"><button class="btn-primary" type="submit">Continue to verification {% icon "arrow-right" 18 %}</button></div>
+  </form>
+</div>
+{% endblock %}

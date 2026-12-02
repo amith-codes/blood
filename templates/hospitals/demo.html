@@ -1,0 +1,55 @@
+{% extends "base.html" %}{% load static bb %}
+{% block title %}Command centre{% endblock %}
+{% block body_class %}demo{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" defer></script>
+<script src="{% static 'js/live-map.js' %}" defer></script>
+{% endblock %}
+{% block header %}{% endblock %}
+{% block footer %}{% endblock %}
+{% block main_class %}min-h-screen p-4 sm:p-6{% endblock %}
+{% block content %}
+{% with req=snap.req %}
+<div class="flex flex-wrap items-center justify-between gap-4">
+  <div class="flex items-center gap-3">
+    {% include "partials/logo.html" with size=40 %}
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-[.12em] dmute">BloodBridge · Command centre</p>
+      <h1 class="text-xl font-bold text-white sm:text-2xl">{{ req.units_needed }} × {{ req.blood_group_needed|blood }} {{ req.get_component_display|lower }} · {{ req.get_urgency_display }} · {{ req.hospital.name }}</h1>
+    </div>
+  </div>
+  <div class="flex items-center gap-2">
+    <span id="d-status" class="rounded-full border border-[#2A303C] px-3 py-1.5 text-sm font-semibold text-white">{{ snap.status_label }}</span>
+    <a class="inline-flex min-h-[44px] items-center gap-2 rounded-[10px] border border-[#2A303C] px-4 text-sm font-semibold text-white hover:bg-[#1A1E27]" href="{% url 'hospitals:console_request' req.pk %}">{% icon "minimize" 18 %} Exit demo mode</a>
+  </div>
+</div>
+
+<div hx-get="{% url 'hospitals:demo_live' req.pk %}" hx-trigger="every 2s" hx-swap="none" aria-hidden="true"></div>
+
+<div class="mt-5 grid gap-5 xl:grid-cols-[360px,1fr,380px]">
+  <div class="space-y-5">
+    <section class="dcard p-6" aria-label="Time to deadline">
+      <p class="text-sm font-medium dmute">Time to deadline</p>
+      <p id="d-countdown" class="num mt-2 text-6xl font-bold text-white">{% include "hospitals/partials/countdown.html" %}</p>
+      <p class="mt-2 text-sm dmute">Elapsed <span id="d-elapsed" class="num text-white">{{ snap.elapsed_min|floatformat:0 }}</span> min{% if snap.run %} · {{ snap.run.speed }}× speed{% endif %}</p>
+    </section>
+    <section class="dcard p-6" aria-label="Units confirmed">
+      <p class="text-sm font-medium dmute">Units confirmed</p>
+      <p class="num mt-2 font-bold leading-none"><span id="d-confirmed" class="text-[96px] text-[#F04438]">{{ snap.confirmed }}</span><span class="text-5xl text-[#475467]">/{{ req.units_needed }}</span></p>
+      <div id="d-bar" class="mt-4 h-2 overflow-hidden rounded-full bg-[#1F2430]"><span class="block h-full rounded-full bg-[#F04438]" style="width: {{ snap.progress_pct }}%"></span></div>
+    </section>
+    <section id="d-stats" class="grid grid-cols-2 gap-5">{% include "hospitals/partials/demo_stats.html" %}</section>
+  </div>
+  <section class="dcard relative overflow-hidden" aria-label="Radar map">
+    <div id="live-map" data-theme="dark" class="h-[60vh] min-h-[420px] w-full xl:h-[calc(100vh-150px)]" data-map-url="{% url 'hospitals:map_data' req.pk %}" role="application" aria-label="Radar map of the hospital and donors"></div>
+    <div class="radar-sweep" aria-hidden="true"></div>
+  </section>
+  <section class="dcard flex max-h-[calc(100vh-150px)] flex-col" aria-label="Event log">
+    <div class="flex items-center justify-between border-b border-[#1F2430] px-5 py-3"><h2 class="font-semibold text-white">Event log</h2><span class="flex items-center gap-1.5 text-xs dmute"><span class="pulse-ring h-2 w-2 rounded-full bg-[#32D583]"></span>Live</span></div>
+    <ol id="d-events" class="flex-1 overflow-y-auto px-5 py-3" aria-live="polite">{% include "hospitals/partials/demo_events.html" %}</ol>
+  </section>
+</div>
+<div id="d-results" class="mt-5">{% include "hospitals/partials/demo_results.html" %}</div>
+{% endwith %}
+{% endblock %}

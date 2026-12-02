@@ -1,0 +1,61 @@
+{% load bb %}
+{% if not m %}
+<div class="card card-pad" role="alert">
+  <div class="flex items-start gap-3"><span class="text-crimson">{% icon "x-circle" 22 %}</span>
+  <div><p class="font-semibold">Pass not found</p><p class="mt-1 text-sm text-sub">{% if token %}No pass with code <code class="font-mono">{{ token }}</code> belongs to a request at your hospital.{% else %}Enter a pass code.{% endif %}</p></div></div>
+</div>
+{% else %}
+<div class="card card-pad">
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div>
+      <p class="eyebrow">Donor pass</p>
+      <h2 class="mt-1 text-2xl font-bold">{{ m.donor.public_label }}</h2>
+      <p class="mt-1 text-sm text-sub">Request #{{ m.request.pk }} · {{ m.request.blood_group_needed|blood }} {{ m.request.get_component_display|lower }} · {{ m.request.hospital.name }}</p>
+    </div>
+    {% chip m.status %}
+  </div>
+  <dl class="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
+    <div><dt class="text-xs text-mute">Declared type</dt><dd class="mt-0.5 text-lg font-bold text-crimson">{{ m.donor.blood_type|blood }}</dd></div>
+    <div><dt class="text-xs text-mute">Age · sex</dt><dd class="mt-0.5 font-semibold">{{ m.donor.age_on }} · {{ m.donor.get_sex_display }}</dd></div>
+    <div><dt class="text-xs text-mute">Weight (declared)</dt><dd class="mt-0.5 font-semibold">{{ m.donor.weight_kg|floatformat:0 }} kg</dd></div>
+    <div><dt class="text-xs text-mute">Last donation</dt><dd class="mt-0.5 font-semibold">{{ m.donor.last_donation_date|date:"d M Y"|default:"None recorded" }}</dd></div>
+  </dl>
+
+  <div class="mt-5 rounded-xl border border-line">
+    <div class="flex items-center justify-between border-b border-line px-4 py-3">
+      <h3 class="text-sm font-semibold">Pre-screen checks</h3>
+      {% if prescreen.eligible %}{% tone_chip "green" "Passed pre-screen" %}{% else %}{% tone_chip "red" "Flag for review" %}{% endif %}
+    </div>
+    <ul class="divide-y divide-[#F2F4F7]">
+      {% for r in prescreen.results %}
+      <li class="flex items-start gap-3 px-4 py-2.5 text-sm">
+        <span class="{% if r.passed %}text-[#027A48]{% else %}text-crimson{% endif %} mt-0.5">{% if r.passed %}{% icon "check" 16 label="Passed" %}{% else %}{% icon "x" 16 label="Failed" %}{% endif %}</span>
+        <span>{{ r.reason }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  <p class="mt-3 flex items-start gap-2 rounded-lg bg-[#FFFAEB] p-3 text-sm text-[#B54708]">{% icon "info" 16 %} These checks are self-declared pre-screening. Final suitability is your clinical decision: haemoglobin, vitals and history interview.</p>
+
+  {% if screened %}
+    <div class="mt-5 rounded-xl bg-[#F2F4F7] p-4 text-sm"><p class="font-semibold">Already recorded: {{ screened.get_outcome_display }}</p><p class="mt-1 text-sub">{{ screened.timestamp|date:"d M H:i" }}{% if screened.notes %} · {{ screened.notes }}{% endif %}</p></div>
+  {% elif can_screen %}
+  <form method="post" action="{% url 'hospitals:record_screening' m.qr_token %}" class="mt-5 space-y-4" x-data="{ outcome: '' }">{% csrf_token %}
+    <fieldset>
+      <legend class="field-label">Screening outcome</legend>
+      <div class="grid gap-2 sm:grid-cols-2">
+        <label class="choice"><input type="radio" name="outcome" value="DONATED" x-model="outcome" required> Donated</label>
+        <label class="choice"><input type="radio" name="outcome" value="DEFERRED" x-model="outcome"> Deferred</label>
+      </div>
+    </fieldset>
+    <div>
+      <label class="field-label" for="notes">Clinical notes <span class="font-normal text-mute">(optional)</span></label>
+      <textarea class="input" id="notes" name="notes" rows="3" placeholder="e.g. Hb 11.8 g/dL, deferred 3 months"></textarea>
+    </div>
+    <button class="btn-primary w-full sm:w-auto" type="submit" :disabled="!outcome">Record outcome</button>
+  </form>
+  {% else %}
+    <p class="mt-5 text-sm text-sub">This pass is not awaiting screening (status: {{ m.get_status_display }}).</p>
+  {% endif %}
+</div>
+{% endif %}

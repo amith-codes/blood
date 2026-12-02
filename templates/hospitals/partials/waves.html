@@ -1,0 +1,14 @@
+{% for w in snap.waves %}
+<div class="{% if not forloop.first %}mt-4 border-t border-line pt-4{% endif %}">
+  <div class="flex items-center justify-between">
+    <p class="font-semibold">Wave {{ w.number }}</p>
+    <p class="font-mono text-xs text-mute">T+{{ w.offset_min|floatformat:0 }} min · {{ w.radius|floatformat:0 }} km</p>
+  </div>
+  <dl class="mt-2 grid grid-cols-3 gap-2 text-sm">
+    <div><dt class="text-xs text-mute">Paged</dt><dd class="font-semibold">{{ w.donors }}</dd></div>
+    <div><dt class="text-xs text-mute">Predicted</dt><dd class="font-semibold">{{ w.predicted|floatformat:1 }} u</dd></div>
+    <div><dt class="text-xs text-mute">Accepted</dt><dd class="font-semibold text-[#027A48]">{{ w.accepted }}</dd></div>
+  </dl>
+</div>
+{% empty %}<p class="text-sm text-mute">No waves sent yet.</p>{% endfor %}
+<p class="mt-4 border-t border-line pt-3 text-xs leading-relaxed text-mute">Each wave is sized so expected show-ups reach units × 1.5. A new wave goes out only if confirmed + still-expected units fall below the need.</p>

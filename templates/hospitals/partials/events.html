@@ -1,0 +1,6 @@
+{% for e in snap.events %}
+<li class="flex gap-3 py-2 text-sm">
+  <span class="event-dot {% if e.type == 'FILLED' or e.type == 'SCREENING' and 'completed' in e.message %}bg-[#027A48]{% elif e.type == 'ACCEPT' or e.type == 'MOVE' or e.type == 'ARRIVAL' %}bg-[#026AA2]{% elif e.type == 'WAVE' or e.type == 'ESCALATION' %}bg-[#B54708]{% elif e.type == 'FRAUD' or e.type == 'SCREENING' %}bg-crimson{% else %}bg-[#98A2B3]{% endif %}" aria-hidden="true"></span>
+  <div class="min-w-0"><p class="leading-snug text-ink">{{ e.message }}</p><p class="mt-0.5 font-mono text-[11px] text-mute">{{ e.timestamp|date:"H:i:s" }} · {{ e.get_type_display }}</p></div>
+</li>
+{% empty %}<li class="py-6 text-center text-sm text-mute">No events yet.</li>{% endfor %}
